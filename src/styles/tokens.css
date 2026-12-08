@@ -1,0 +1,185 @@
+/*
+ * Intercut design tokens.
+ *
+ * Mirrors the Figma file "Intercut", frame "Desktop – v14 (Neat icons)"
+ * (node 10037:1139). The names match the Figma variables exactly, so a value
+ * here can be traced straight back to the design.
+ *
+ * Flat and monochrome: no borders, no shadows, no accent color. Surfaces
+ * separate by tone. The UI is grey; the photos bring the color.
+ */
+
+:root {
+  /* ---- Colors/* (Figma variables, verbatim) ---- */
+  --color-black: #000000;
+  --color-neutral-50: #0f0f0f; /* inset wells: slider track, custom pill */
+  --color-neutral-100: #171717; /* panels: timeline, format rail, transport */
+  --color-neutral-200: #262626; /* raised: badges, selected tile, slider fill */
+  --color-neutral-300: #404040; /* media placeholder, filled clip */
+  --color-neutral-400: #525252;
+  --color-neutral-500: #737373; /* muted text, trim handles, idle icons */
+  --color-neutral-600: #a3a3a3; /* secondary text */
+  --color-neutral-900: #f5f5f5; /* primary text, Export pill, playhead */
+
+  /* ---- Semantic aliases ---- */
+  --surface-page: var(--color-black);
+  --surface-well: var(--color-neutral-50);
+  --surface-panel: var(--color-neutral-100);
+  --surface-raised: var(--color-neutral-200);
+  --surface-media: var(--color-neutral-300);
+  --surface-inverse: var(--color-neutral-900);
+
+  --text-primary: var(--color-neutral-900);
+  --text-secondary: var(--color-neutral-600);
+  --text-muted: var(--color-neutral-500);
+  --text-inverse: var(--color-black);
+  --text-on-inverse-dim: rgb(0 0 0 / 0.45);
+  --surface-on-inverse-dim: rgb(0 0 0 / 0.08);
+
+  --icon-idle: var(--color-neutral-500);
+  --icon-active: var(--color-neutral-900);
+
+  /* ---- Font/* and Scale/* (Figma variables) ---- */
+  --font-sans: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --text-size-sm: 12px; /* Scale/300 */
+  --text-size-md: 14px; /* Scale/350 */
+  --line-height-sm: 18px; /* Scale/450 */
+  --line-height-md: 20px; /* Scale/500 */
+  --letter-spacing: -0.2px;
+
+  /* ---- Radii ---- */
+  --radius-pill: 100px;
+  --radius-timeline: 16px;
+  --radius-rail: 14px;
+  --radius-clip: 13px;
+  --radius-player: 12px;
+  --radius-slider: 12px;
+  --radius-tile: 10px;
+  --radius-clip-image: 9px;
+  --radius-tooltip: 8px;
+  --radius-chip: 6px;
+  --radius-kbd: 5px;
+
+  /* ---- Layout ---- */
+  --app-padding: 8px;
+  --topbar-height: 48px;
+  --stage-height: 600px;
+  --rail-tile-size: 36px;
+  --rail-icon-size: 18px;
+  --rail-width: 44px; /* tile + 4px padding either side */
+  --control-height: 34px;
+  --transport-height: 36px;
+  --track-height: 122px;
+  --clip-height: 96px;
+  --clip-top: 26px;
+
+  /* ---- Timeline scale ---- */
+  --px-per-second: 200;
+  --clip-gap: 8px;
+
+  /* ---- Motion ---- */
+  --duration-fast: 90ms;
+  --duration-base: 150ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---------- Base reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  border: 0; /* no borders, ever: surfaces separate by tone */
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
+  font-size: var(--text-size-md);
+  letter-spacing: var(--letter-spacing);
+  line-height: var(--line-height-md);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  appearance: none;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+img,
+svg,
+canvas,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--color-neutral-900);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+::selection {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

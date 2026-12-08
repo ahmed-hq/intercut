@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_DURATION, totalDuration } from './duration.ts'
+import {
+  CLIP_GAP,
+  PX_PER_SECOND,
+  layoutClips,
+  rulerMarks,
+  timeToX,
+  trackWidth,
+  trimPositions,
+  xToTime,
+} from './track.ts'
+
+const clip = (override?: number) => (override === undefined ? {} : { override })
+
+/** The six clips in the Figma frame: 0.6s each, except clip 3 at 1.2s. */
+const figmaClips = [clip(), clip(), clip(1.2), clip(), clip(), clip()]
+
+describe('layoutClips', () => {
+  it('matches the Figma track exactly', () => {
+    const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+    expect(boxes.map((b) => b.x)).toEqual([0, 128, 256, 504, 632, 760])
+    expect(boxes.map((b) => b.width)).toEqual([120, 120, 240, 120, 120, 120])
+  })
+
+  it('sizes a clip by its duration at 200px per second', () => {
+    const [box] = layoutClips([clip(1)], DEFAULT_DURATION)
+    expect(box!.width).toBe(PX_PER_SECOND)
+  })
+
+  it('is empty for no clips', () => {
+    expect(layoutClips([], DEFAULT_DURATION)).toEqual([])
+    expect(trackWidth([])).toBe(0)
+  })
+
+  it('reports a track width without a trailing gap', () => {
+    expect(trackWidth(layoutClips(figmaClips, DEFAULT_DURATION))).toBe(880)
+  })
+})
+
+describe('timeToX', () => {
+  const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+
+  it('steps over each gap it has passed, so the ruler matches Figma', () => {
+    // Figma: 1s label centered at 208, 2s at 416, 3s at 624.
+    expect(timeToX(boxes, 0)).toBe(0)
+    expect(timeToX(boxes, 1)).toBe(208)
+    expect(timeToX(boxes, 2)).toBe(416)
+    expect(timeToX(boxes, 3)).toBe(624)
+  })
+
+  it('places the playhead where Figma has it', () => {
+    // Figma playhead sits at x=188 and the transport reads 0:00.9.
+    expect(timeToX(boxes, 0.9)).toBeCloseTo(188, 6)
+  })
+
+  it('puts a time landing exactly on a cut at the outgoing clip s edge', () => {
+    // t=3.0 is the seam between clips 4 and 5: Figma marks 624, not 632.
+    expect(timeToX(boxes, 3)).toBe(624)
+    expect(boxes[3]!.x + boxes[3]!.width).toBe(624)
+  })
+
+  it('round-trips with xToTime inside a clip', () => {
+    for (const t of [0, 0.3, 0.6, 1.5, 2.4]) {
+      expect(xToTime(boxes, timeToX(boxes, t))).toBeCloseTo(t, 6)
+    }
+  })
+})
+
+describe('rulerMarks', () => {
+  const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+  const marks = rulerMarks(boxes, totalDuration(figmaClips, DEFAULT_DURATION))
+
+  it('labels whole seconds and leaves quarters as ticks', () => {
+    expect(marks.filter((m) => m.label).map((m) => m.label)).toEqual(['0s', '1s', '2s', '3s', '4s'])
+  })
+
+  it('puts the first three ticks where Figma has them', () => {
+    // Figma ticks at x = 50, 100, 158 (the third has stepped over a gap).
+    expect(marks.slice(1, 4).map((m) => m.x)).toEqual([50, 100, 158])
+  })
+})
+
+describe('trimPositions', () => {
+  it('centers a handle in every gap between clips', () => {
+    const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+    expect(trimPositions(boxes)).toEqual([124, 252, 500, 628, 756])
+  })
+
+  it('has no handle after the last clip', () => {
+    expect(trimPositions(layoutClips([clip()], DEFAULT_DURATION))).toEqual([])
+    expect(CLIP_GAP).toBe(8)
+  })
+})

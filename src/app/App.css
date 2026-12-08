@@ -1,0 +1,18 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-padding);
+  height: 100%;
+  padding: var(--app-padding);
+  background: var(--surface-page);
+}
+
+.app__main {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: var(--app-padding);
+  align-items: center;
+  min-height: 0;
+  width: 100%;
+}

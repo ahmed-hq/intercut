@@ -1,0 +1,150 @@
+.track {
+  height: var(--track-height);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track__inner {
+  position: relative;
+  height: 100%;
+  min-width: 100%;
+}
+
+/* ---- Ruler ---- */
+
+.track__label {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--text-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-sm);
+}
+
+/* The first label sits flush with the track's left edge, not centered on it. */
+.track__label[data-first] {
+  translate: 0 0;
+}
+
+.track__tick {
+  position: absolute;
+  top: 8px;
+  width: 2px;
+  height: 2px;
+  translate: -50% 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-500);
+}
+
+/* ---- Clips ---- */
+
+.clip {
+  position: absolute;
+  top: var(--clip-top);
+  height: var(--clip-height);
+  padding: 4px;
+  border-radius: var(--radius-clip);
+  text-align: left;
+}
+
+.clip[aria-pressed='true'] {
+  background: var(--surface-raised);
+}
+
+.clip__image {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-clip-image);
+  background: var(--surface-media);
+  overflow: clip;
+}
+
+.clip__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.clip__index {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--text-primary);
+  font-size: var(--text-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-sm);
+}
+
+.clip__duration {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: var(--radius-chip);
+  background: var(--color-black);
+  color: var(--text-primary);
+  font-size: var(--text-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-sm);
+}
+
+/* A clip with its own duration inverts the chip. */
+.clip__duration[data-custom] {
+  background: var(--color-neutral-900);
+  color: var(--color-black);
+}
+
+/* ---- Trim handles ---- */
+
+.track__trim {
+  position: absolute;
+  top: 64px;
+  width: 2px;
+  height: 20px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--color-neutral-500);
+  cursor: ew-resize;
+  transition:
+    height var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.track__trim:hover {
+  top: 54px;
+  width: 3px;
+  height: 40px;
+  background: var(--color-neutral-900);
+}
+
+/* ---- Playhead ---- */
+
+.track__playhead {
+  position: absolute;
+  top: 4px;
+  width: 2px;
+  height: 118px;
+  translate: -50% 0;
+  background: var(--color-neutral-900);
+  pointer-events: none;
+}
+
+.track__knob {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 12px;
+  height: 18px;
+  translate: -50% 0;
+  border-radius: 6px;
+  background: var(--color-neutral-900);
+}

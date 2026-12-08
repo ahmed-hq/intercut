@@ -1,0 +1,130 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useProject } from './store.ts'
+import { DEFAULT_DURATION } from '../lib/duration.ts'
+
+/** A stand-in for a dropped image. No DOM needed. */
+const fakeFile = (name: string) => ({ name, type: 'image/jpeg' }) as unknown as File
+
+const initial = useProject.getState()
+
+describe('project store', () => {
+  let revokeObjectURL = vi.fn()
+
+  beforeEach(() => {
+    revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', {
+      createObjectURL: (file: File) => `blob:${file.name}`,
+      revokeObjectURL,
+    })
+    useProject.setState({
+      slides: [],
+      defaultDuration: DEFAULT_DURATION,
+      ratio: '9:16',
+      fit: 'fill',
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('starts empty, at 0.6s, 4:3, fill, paused at zero', () => {
+    expect(initial.slides).toEqual([])
+    expect(initial.defaultDuration).toBe(0.6)
+    expect(initial.ratio).toBe('4:3')
+    expect(initial.fit).toBe('fill')
+    expect(initial.time).toBe(0)
+    expect(initial.playing).toBe(false)
+    expect(initial.selectedId).toBeNull()
+  })
+
+  it('steps the playhead to each slide s first frame', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg'), fakeFile('c.jpg')])
+    useProject.getState().step(1)
+    expect(useProject.getState().time).toBeCloseTo(0.6, 10)
+    useProject.getState().step(1)
+    expect(useProject.getState().time).toBeCloseTo(1.2, 10)
+    useProject.getState().step(1)
+    expect(useProject.getState().time).toBeCloseTo(1.2, 10) // holds at the last
+    useProject.getState().step(-1)
+    expect(useProject.getState().time).toBeCloseTo(0.6, 10)
+  })
+
+  it('clamps a seek to the slideshow', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    useProject.getState().seek(99)
+    expect(useProject.getState().time).toBeCloseTo(1.2, 10)
+    useProject.getState().seek(-5)
+    expect(useProject.getState().time).toBe(0)
+  })
+
+  it('deselecting happens when the selected slide is removed', () => {
+    useProject.getState().add([fakeFile('a.jpg')])
+    const [only] = useProject.getState().slides
+    useProject.getState().select(only!.id)
+    expect(useProject.getState().selectedId).toBe(only!.id)
+    useProject.getState().remove(only!.id)
+    expect(useProject.getState().selectedId).toBeNull()
+  })
+
+  it('adds slides in order with an object url each', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const { slides } = useProject.getState()
+    expect(slides.map((s) => s.file.name)).toEqual(['a.jpg', 'b.jpg'])
+    expect(slides.map((s) => s.url)).toEqual(['blob:a.jpg', 'blob:b.jpg'])
+    expect(new Set(slides.map((s) => s.id)).size).toBe(2)
+  })
+
+  it('removes a slide and revokes its url', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const [first] = useProject.getState().slides
+    useProject.getState().remove(first!.id)
+    expect(useProject.getState().slides.map((s) => s.file.name)).toEqual(['b.jpg'])
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:a.jpg')
+  })
+
+  it('reorders slides', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg'), fakeFile('c.jpg')])
+    useProject.getState().reorder(0, 2)
+    expect(useProject.getState().slides.map((s) => s.file.name)).toEqual([
+      'b.jpg',
+      'c.jpg',
+      'a.jpg',
+    ])
+  })
+
+  it('sets and clears one slide override, frame-aligned', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const [first] = useProject.getState().slides
+    useProject.getState().setOverride(first!.id, 0.62)
+    expect(useProject.getState().slides[0]!.override).toBeCloseTo(19 / 30, 10)
+    expect(useProject.getState().slides[1]!.override).toBeUndefined()
+
+    useProject.getState().setOverride(first!.id, undefined)
+    expect(useProject.getState().slides[0]!.override).toBeUndefined()
+  })
+
+  it('clearOverrides drops every override', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const ids = useProject.getState().slides.map((s) => s.id)
+    ids.forEach((id, i) => useProject.getState().setOverride(id, 1 + i))
+    useProject.getState().clearOverrides()
+    expect(useProject.getState().slides.every((s) => s.override === undefined)).toBe(true)
+  })
+
+  it('changing the default never touches overrides', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const [first] = useProject.getState().slides
+    useProject.getState().setOverride(first!.id, 2)
+    useProject.getState().setDefault(1.5)
+    expect(useProject.getState().defaultDuration).toBe(1.5)
+    expect(useProject.getState().slides[0]!.override).toBe(2)
+  })
+
+  it('sets ratio and fit', () => {
+    useProject.getState().setRatio('16:9')
+    useProject.getState().setFit('fit')
+    expect(useProject.getState().ratio).toBe('16:9')
+    expect(useProject.getState().fit).toBe('fit')
+  })
+})

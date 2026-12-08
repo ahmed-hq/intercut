@@ -1,0 +1,10 @@
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-timeline);
+  background: var(--surface-panel);
+}
