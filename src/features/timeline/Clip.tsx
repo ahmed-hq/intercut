@@ -21,10 +21,12 @@ export interface ClipProps {
 export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOverride }: ClipProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: slide.id })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({
+    id: slide.id,
+  })
 
   function startEditing() {
-    setText(formatDuration(box.duration))
+    setText(box.duration.toFixed(1))
     setEditing(true)
   }
 
@@ -44,18 +46,26 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
         transform: CSS.Translate.toString(transform),
         transition,
       }}
-      {...attributes}
-      {...listeners}
     >
+      {/*
+       * clip__image is both the select target and the drag handle (dnd-kit's
+       * setActivatorNodeRef), so its keydown merges dnd-kit's own handler
+       * (Space only — see Track.tsx's KeyboardSensor config) with Enter for
+       * select. The chip button and its input stop keydown/pointerdown
+       * propagation so typing or a text-selection drag inside them can't
+       * reach dnd-kit's activator.
+       */}
       <div
+        ref={setActivatorNodeRef}
         className="clip__image"
-        role="button"
-        tabIndex={0}
+        {...attributes}
         aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
         aria-pressed={selected}
         onClick={onSelect}
+        {...listeners}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
+          listeners?.onKeyDown?.(event)
+          if (event.key === 'Enter') {
             event.preventDefault()
             onSelect()
           }
@@ -70,14 +80,14 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
             onChange={(event) => setText(event.target.value)}
             onBlur={commit}
             onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
             onKeyDown={(event) => {
+              event.stopPropagation()
               if (event.key === 'Enter') commit()
               else if (event.key === 'Escape') setEditing(false)
             }}
-            ref={(el) => {
-              el?.focus()
-              el?.select()
-            }}
+            autoFocus
+            onFocus={(event) => event.currentTarget.select()}
           />
         ) : (
           <button
@@ -88,6 +98,8 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
               event.stopPropagation()
               startEditing()
             }}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
           >
             {formatDuration(box.duration)}
           </button>

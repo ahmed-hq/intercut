@@ -33,13 +33,17 @@ export function Slider({ label, value, min, max, step, format, onChange, ariaLab
   )
 
   function startEditing() {
-    setText(format(value))
+    // Seeded with the bare number, not format(value) — format may append a
+    // unit (e.g. "0.6s"), and the typed value must round-trip through a
+    // strict numeric parse below.
+    setText(String(value))
     setEditing(true)
   }
 
   function commit() {
-    const parsed = Number.parseFloat(text)
-    if (Number.isFinite(parsed)) {
+    const trimmed = text.trim()
+    const parsed = Number(trimmed)
+    if (trimmed !== '' && Number.isFinite(parsed)) {
       onChange(Math.min(Math.max(parsed, min), max))
     }
     setEditing(false)
@@ -60,10 +64,8 @@ export function Slider({ label, value, min, max, step, format, onChange, ariaLab
             if (event.key === 'Enter') commit()
             else if (event.key === 'Escape') setEditing(false)
           }}
-          ref={(el) => {
-            el?.focus()
-            el?.select()
-          }}
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
         />
       ) : (
         <button type="button" className="slider__value tabular" onClick={startEditing}>

@@ -37,7 +37,12 @@ export function Track() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    // Space only (not dnd-kit's default Space+Enter) for pickup/drop, so
+    // Enter stays free for a clip's own keyboard selection.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
+    }),
   )
 
   function handleDragEnd(event: DragEndEvent) {
