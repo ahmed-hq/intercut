@@ -4,11 +4,13 @@
  * than throwing if decoding fails for any reason.
  */
 
+import { limitDecode } from './decodeLimit.ts'
+
 export const THUMB_MAX_EDGE = 160
 
 export async function generateThumbnail(file: File): Promise<string | undefined> {
   try {
-    const bitmap = await createImageBitmap(file)
+    const bitmap = await limitDecode(() => createImageBitmap(file))
     try {
       const scale = Math.min(1, THUMB_MAX_EDGE / Math.max(bitmap.width, bitmap.height))
       const width = Math.round(bitmap.width * scale)

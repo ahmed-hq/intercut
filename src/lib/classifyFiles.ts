@@ -7,6 +7,8 @@
  * is skipped.
  */
 
+import { limitDecode } from './decodeLimit.ts'
+
 const ALWAYS_ACCEPTED = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const DECODE_CHECKED = new Set(['image/heic', 'image/heif'])
 
@@ -25,7 +27,7 @@ async function classifyOne(file: File): Promise<File | null> {
   if (ALWAYS_ACCEPTED.has(file.type)) return file
   if (!DECODE_CHECKED.has(file.type)) return null
   try {
-    const bitmap = await createImageBitmap(file)
+    const bitmap = await limitDecode(() => createImageBitmap(file))
     bitmap.close()
     return file
   } catch {

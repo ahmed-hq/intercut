@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useProject } from './store.ts'
 import { DEFAULT_DURATION } from '../lib/duration.ts'
+import { __resetDecodeLimitForTests } from '../lib/decodeLimit.ts'
 
 /** A stand-in for a dropped image. No DOM needed. */
 const fakeFile = (name: string) => ({ name, type: 'image/jpeg' }) as unknown as File
@@ -12,6 +13,10 @@ describe('project store', () => {
 
   beforeEach(() => {
     revokeObjectURL = vi.fn()
+    // add() fires thumbnail generation without awaiting it, so a prior
+    // test's in-flight decode can otherwise still occupy the shared
+    // concurrency limiter's queue when the next test starts.
+    __resetDecodeLimitForTests()
     vi.stubGlobal('URL', {
       createObjectURL: (file: File) => `blob:${file.name}`,
       revokeObjectURL,
