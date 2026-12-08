@@ -1,8 +1,22 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type Modifier,
+} from '@dnd-kit/core'
+import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import './Track.css'
 import { Clip } from './Clip.tsx'
 import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
 import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
+
+/** Keeps drag movement on the horizontal axis only. */
+const restrictToHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 })
 
 /**
  * Figma: Track (10037:1222).
@@ -18,7 +32,21 @@ export function Track() {
   const select = useProject((state) => state.select)
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
+  const reorder = useProject((state) => state.reorder)
   const time = useProject((state) => state.time)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const from = slides.findIndex((s) => s.id === active.id)
+    const to = slides.findIndex((s) => s.id === over.id)
+    if (from !== -1 && to !== -1) reorder(from, to)
+  }
 
   if (slides.length === 0) return <div className="track" />
 
@@ -46,18 +74,27 @@ export function Track() {
           ),
         )}
 
-        {slides.map((slide, index) => (
-          <Clip
-            key={slide.id}
-            slide={slide}
-            index={index}
-            box={boxes[index]!}
-            selected={slide.id === selectedId}
-            onSelect={() => select(slide.id === selectedId ? null : slide.id)}
-            onRemove={() => remove(slide.id)}
-            onSetOverride={(seconds) => setOverride(slide.id, seconds)}
-          />
-        ))}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+          modifiers={[restrictToHorizontal]}
+        >
+          <SortableContext items={slides.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
+            {slides.map((slide, index) => (
+              <Clip
+                key={slide.id}
+                slide={slide}
+                index={index}
+                box={boxes[index]!}
+                selected={slide.id === selectedId}
+                onSelect={() => select(slide.id === selectedId ? null : slide.id)}
+                onRemove={() => remove(slide.id)}
+                onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
 
         {trims.map((x, index) => (
           <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />

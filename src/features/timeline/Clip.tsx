@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import './Clip.css'
 import { Close } from '../../app/icons.tsx'
 import type { Slide } from '../../app/store.ts'
@@ -19,6 +21,7 @@ export interface ClipProps {
 export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOverride }: ClipProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: slide.id })
 
   function startEditing() {
     setText(formatDuration(box.duration))
@@ -32,7 +35,18 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
   }
 
   return (
-    <div className="clip" style={{ left: `${box.x}px`, width: `${box.width}px` }}>
+    <div
+      ref={setNodeRef}
+      className="clip"
+      style={{
+        left: `${box.x}px`,
+        width: `${box.width}px`,
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
+      {...attributes}
+      {...listeners}
+    >
       <div
         className="clip__image"
         role="button"
