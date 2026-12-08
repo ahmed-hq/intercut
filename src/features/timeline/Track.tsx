@@ -1,4 +1,5 @@
 import './Track.css'
+import { Close } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { formatDuration, totalDuration } from '../../lib/duration.ts'
 import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
@@ -15,6 +16,7 @@ export function Track() {
   const defaultDuration = useProject((state) => state.defaultDuration)
   const selectedId = useProject((state) => state.selectedId)
   const select = useProject((state) => state.select)
+  const remove = useProject((state) => state.remove)
   const time = useProject((state) => state.time)
 
   if (slides.length === 0) return <div className="track" />
@@ -46,17 +48,19 @@ export function Track() {
         {slides.map((slide, index) => {
           const box = boxes[index]!
           return (
-            <button
+            <div
               key={slide.id}
-              type="button"
               className="clip"
-              aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
-              aria-pressed={slide.id === selectedId}
               style={{ left: `${box.x}px`, width: `${box.width}px` }}
-              onClick={() => select(slide.id === selectedId ? null : slide.id)}
             >
-              <span className="clip__image">
-                <img src={slide.url} alt="" />
+              <button
+                type="button"
+                className="clip__image"
+                aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
+                aria-pressed={slide.id === selectedId}
+                onClick={() => select(slide.id === selectedId ? null : slide.id)}
+              >
+                {slide.thumb ? <img src={slide.thumb} alt="" /> : null}
                 <span className="clip__index tabular">{index + 1}</span>
                 <span
                   className="clip__duration tabular"
@@ -64,8 +68,16 @@ export function Track() {
                 >
                   {formatDuration(box.duration)}
                 </span>
-              </span>
-            </button>
+              </button>
+              <button
+                type="button"
+                className="clip__remove"
+                aria-label={`Remove slide ${index + 1}`}
+                onClick={() => remove(slide.id)}
+              >
+                <Close size={12} />
+              </button>
+            </div>
           )
         })}
 
