@@ -12,6 +12,8 @@ import { resolveDuration, type HasOverride } from './duration.ts'
 
 export const PX_PER_SECOND = 200
 export const CLIP_GAP = 8
+/** Clips never render narrower than this, even when their duration is tiny. */
+export const MIN_CLIP_WIDTH = 64
 /** Ruler labels every second, ticks every quarter second. */
 export const TICK_INTERVAL = 0.25
 export const LABEL_INTERVAL = 1
@@ -25,14 +27,21 @@ export interface ClipBox {
   readonly duration: number
 }
 
-/** Place every clip along the track, gaps included. */
+/**
+ * Place every clip along the track, gaps included.
+ *
+ * A clip's width is floored at MIN_CLIP_WIDTH, so timeToX/rulerMarks (which
+ * stay on the pure time * PX_PER_SECOND + gaps formula) drift from a floored
+ * clip's true edges below 0.32s — harmless today since the ruler is a static
+ * placeholder (INT-5 wires it to real time).
+ */
 export function layoutClips(clips: readonly HasOverride[], defaultDuration: number): ClipBox[] {
   const boxes: ClipBox[] = []
   let x = 0
   let start = 0
   for (const clip of clips) {
     const duration = resolveDuration(clip, defaultDuration)
-    const width = duration * PX_PER_SECOND
+    const width = Math.max(duration * PX_PER_SECOND, MIN_CLIP_WIDTH)
     boxes.push({ x, width, start, duration })
     x += width + CLIP_GAP
     start += duration

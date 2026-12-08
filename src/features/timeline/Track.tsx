@@ -1,15 +1,29 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type Modifier,
+} from '@dnd-kit/core'
+import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import './Track.css'
-import { Close } from '../../app/icons.tsx'
+import { Clip } from './Clip.tsx'
 import { useProject } from '../../app/store.ts'
-import { formatDuration, totalDuration } from '../../lib/duration.ts'
+import { totalDuration } from '../../lib/duration.ts'
 import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
+
+/** Keeps drag movement on the horizontal axis only. */
+const restrictToHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 })
 
 /**
  * Figma: Track (10037:1222).
  *
  * A second-ruler across the top, duration-sized clips beneath it, a trim
  * handle in each gap, and the playhead with its knob over everything.
- * Dragging the handles and the clips arrives in the timeline issue.
+ * Dragging the handles arrives in a later issue.
  */
 export function Track() {
   const slides = useProject((state) => state.slides)
@@ -17,7 +31,27 @@ export function Track() {
   const selectedId = useProject((state) => state.selectedId)
   const select = useProject((state) => state.select)
   const remove = useProject((state) => state.remove)
+  const setOverride = useProject((state) => state.setOverride)
+  const reorder = useProject((state) => state.reorder)
   const time = useProject((state) => state.time)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // Space only (not dnd-kit's default Space+Enter) for pickup/drop, so
+    // Enter stays free for a clip's own keyboard selection.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
+    }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const from = slides.findIndex((s) => s.id === active.id)
+    const to = slides.findIndex((s) => s.id === over.id)
+    if (from !== -1 && to !== -1) reorder(from, to)
+  }
 
   if (slides.length === 0) return <div className="track" />
 
@@ -45,41 +79,27 @@ export function Track() {
           ),
         )}
 
-        {slides.map((slide, index) => {
-          const box = boxes[index]!
-          return (
-            <div
-              key={slide.id}
-              className="clip"
-              style={{ left: `${box.x}px`, width: `${box.width}px` }}
-            >
-              <button
-                type="button"
-                className="clip__image"
-                aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
-                aria-pressed={slide.id === selectedId}
-                onClick={() => select(slide.id === selectedId ? null : slide.id)}
-              >
-                {slide.thumb ? <img src={slide.thumb} alt="" /> : null}
-                <span className="clip__index tabular">{index + 1}</span>
-                <span
-                  className="clip__duration tabular"
-                  data-custom={slide.override !== undefined ? '' : undefined}
-                >
-                  {formatDuration(box.duration)}
-                </span>
-              </button>
-              <button
-                type="button"
-                className="clip__remove"
-                aria-label={`Remove slide ${index + 1}`}
-                onClick={() => remove(slide.id)}
-              >
-                <Close size={12} />
-              </button>
-            </div>
-          )
-        })}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+          modifiers={[restrictToHorizontal]}
+        >
+          <SortableContext items={slides.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
+            {slides.map((slide, index) => (
+              <Clip
+                key={slide.id}
+                slide={slide}
+                index={index}
+                box={boxes[index]!}
+                selected={slide.id === selectedId}
+                onSelect={() => select(slide.id === selectedId ? null : slide.id)}
+                onRemove={() => remove(slide.id)}
+                onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
 
         {trims.map((x, index) => (
           <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />
