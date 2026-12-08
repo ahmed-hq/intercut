@@ -1,5 +1,4 @@
 import './Track.css'
-import { Dropzone } from '../import/Dropzone.tsx'
 import { useProject } from '../../app/store.ts'
 import { formatDuration, totalDuration } from '../../lib/duration.ts'
 import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
@@ -18,7 +17,7 @@ export function Track() {
   const select = useProject((state) => state.select)
   const time = useProject((state) => state.time)
 
-  if (slides.length === 0) return <Dropzone />
+  if (slides.length === 0) return <div className="track" />
 
   const boxes = layoutClips(slides, defaultDuration)
   const total = totalDuration(slides, defaultDuration)
