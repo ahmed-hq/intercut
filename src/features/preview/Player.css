@@ -8,6 +8,11 @@
   overflow: clip;
 }
 
+/* Once a photo is loaded, Fit's letterbox bars are black, not the grey placeholder. */
+.player[data-has-image] {
+  background: var(--color-black);
+}
+
 .player__image {
   width: 100%;
   height: 100%;
