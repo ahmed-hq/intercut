@@ -1,0 +1,25 @@
+.dropzone {
+  display: grid;
+  place-items: center;
+  height: var(--track-height);
+  border-radius: var(--radius-clip);
+  background: var(--surface-well);
+}
+
+.dropzone[data-over] {
+  background: var(--surface-raised);
+}
+
+.dropzone__button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.dropzone__button:hover {
+  color: var(--text-secondary);
+}

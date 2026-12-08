@@ -1,0 +1,32 @@
+.export {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 8px 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  font-weight: var(--font-weight-medium);
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.export:disabled {
+  opacity: 0.4;
+}
+
+.export__label {
+  line-height: var(--line-height-md);
+}
+
+.export__kbd {
+  padding: 1px 5px;
+  border-radius: var(--radius-kbd);
+  background: var(--surface-on-inverse-dim);
+  color: var(--text-on-inverse-dim);
+  font: inherit;
+  font-size: var(--text-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-sm);
+}

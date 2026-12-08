@@ -1,0 +1,12 @@
+{
+  // Intercut ships as static assets on Cloudflare Workers (not Pages).
+  // Everything runs in the browser, so there is no Worker script: the
+  // assets binding serves dist/ directly, with an SPA fallback to index.html.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "intercut",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+}

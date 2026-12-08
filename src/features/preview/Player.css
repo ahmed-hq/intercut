@@ -1,0 +1,22 @@
+.player {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  max-width: 100%;
+  border-radius: var(--radius-player);
+  background: var(--surface-media);
+  overflow: clip;
+}
+
+.player__image {
+  width: 100%;
+  height: 100%;
+}
+
+.player__promise {
+  padding: 16px;
+  color: rgb(245 245 245 / 0.32);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  text-align: center;
+}
