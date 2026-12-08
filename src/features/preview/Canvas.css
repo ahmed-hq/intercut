@@ -19,16 +19,10 @@
   overflow: clip;
 }
 
-.canvas__glow img {
+.canvas__glow .dither-container {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1470px;
-  height: 827px;
-  max-width: none;
-  translate: -50% -50%;
-  object-fit: cover;
-  mask-image: radial-gradient(92.678% 36.9% at 50% 50%, rgb(0 0 0 / 0.68) 0%, rgb(0 0 0 / 0) 100%);
+  inset: 0;
+  mask-image: radial-gradient(90% 42% at 50% 50%, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0) 100%);
 }
 
 .stage {
