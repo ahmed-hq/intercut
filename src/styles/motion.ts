@@ -13,3 +13,13 @@ export const pressTap = { scale: 0.97 } as const
 export function staggerDelay(index: number): number {
   return Math.min(index * STAGGER_STEP, STAGGER_CAP)
 }
+
+/**
+ * Lazily loads domMax for the LazyMotion scopes that need layout or drag
+ * (the preview stage's morphs and rings, the track's reorder). Nothing in
+ * those scopes animates on first paint — layout animations run on a later
+ * ratio/fit/duration change, drag on a pointerdown, and the track starts
+ * empty — so the projection and drag code stays out of the entry chunk and
+ * arrives right after. Both scopes share this one chunk.
+ */
+export const loadDomMax = () => import('./motionFeatures.ts').then((mod) => mod.default)

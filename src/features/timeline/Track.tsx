@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AnimatePresence, LazyMotion, domMax } from 'motion/react'
+import { AnimatePresence, LazyMotion } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Track.css'
 import { Clip } from './Clip.tsx'
@@ -9,6 +9,7 @@ import { totalDuration } from '../../lib/duration.ts'
 import { diffReorder, newcomerOrder } from '../../lib/reorder.ts'
 import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/track.ts'
 import { useLiveOverlay } from './useLiveOverlay.ts'
+import { loadDomMax } from '../../styles/motion.ts'
 
 /**
  * Figma: Track (10037:1222).
@@ -77,9 +78,9 @@ export function Track() {
         {/*
          * The clips sit in flow inside the group (see .track__row). Reorder
          * renders `m` components, so this narrower LazyMotion scope loads
-         * domMax (drag + layout) for just the reorder.
+         * domMax (drag + layout) for just the reorder, lazily (loadDomMax).
          */}
-        <LazyMotion features={domMax} strict>
+        <LazyMotion features={loadDomMax} strict>
           <Reorder.Group
             as="div"
             axis="x"

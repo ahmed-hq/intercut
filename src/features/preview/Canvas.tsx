@@ -1,4 +1,4 @@
-import { LazyMotion, domMax } from 'motion/react'
+import { LazyMotion } from 'motion/react'
 import './Canvas.css'
 import { Dither } from './Dither.tsx'
 import { FormatRail } from '../format/FormatRail.tsx'
@@ -6,6 +6,7 @@ import { Player } from './Player.tsx'
 import { Transport } from './Transport.tsx'
 import { usePlaybackClock } from './usePlaybackClock.ts'
 import { usePreloadImages } from './usePreloadImages.ts'
+import { loadDomMax } from '../../styles/motion.ts'
 
 /**
  * Figma: Canvas (10037:1157). The stage sits centered over a soft glow,
@@ -19,7 +20,7 @@ export function Canvas() {
   usePreloadImages()
 
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={loadDomMax} strict>
       <div className="canvas">
         <div className="canvas__glow" aria-hidden="true">
           <Dither
