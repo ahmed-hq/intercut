@@ -3,6 +3,8 @@ import { Dither } from './Dither.tsx'
 import { FormatRail } from '../format/FormatRail.tsx'
 import { Player } from './Player.tsx'
 import { Transport } from './Transport.tsx'
+import { usePlaybackClock } from './usePlaybackClock.ts'
+import { usePreloadImages } from './usePreloadImages.ts'
 
 /**
  * Figma: Canvas (10037:1157). The stage sits centered over a soft glow,
@@ -12,6 +14,9 @@ import { Transport } from './Transport.tsx'
  * spacer on the left keeps the player optically centered.
  */
 export function Canvas() {
+  usePlaybackClock()
+  usePreloadImages()
+
   return (
     <div className="canvas">
       <div className="canvas__glow" aria-hidden="true">

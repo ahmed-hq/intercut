@@ -30,6 +30,7 @@ export function Track() {
   const defaultDuration = useProject((state) => state.defaultDuration)
   const selectedId = useProject((state) => state.selectedId)
   const select = useProject((state) => state.select)
+  const seek = useProject((state) => state.seek)
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
@@ -93,7 +94,10 @@ export function Track() {
                 index={index}
                 box={boxes[index]!}
                 selected={slide.id === selectedId}
-                onSelect={() => select(slide.id === selectedId ? null : slide.id)}
+                onSelect={() => {
+                  select(slide.id === selectedId ? null : slide.id)
+                  seek(boxes[index]!.start)
+                }}
                 onRemove={() => remove(slide.id)}
                 onSetOverride={(seconds) => setOverride(slide.id, seconds)}
               />

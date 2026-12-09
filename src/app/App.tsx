@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import './App.css'
 import { TopBar } from './TopBar.tsx'
+import { useProject } from './store.ts'
 import { Canvas } from '../features/preview/Canvas.tsx'
 import { Timeline } from '../features/timeline/Timeline.tsx'
 import { DropOverlay } from '../features/import/DropOverlay.tsx'
@@ -13,6 +15,23 @@ import { useGlobalDrop } from '../features/import/useGlobalDrop.ts'
  */
 export function App() {
   const dragging = useGlobalDrop()
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.code !== 'Space' || event.repeat) return
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const target = event.target as HTMLElement | null
+      // A focused button (play, a clip, Export...) also activates on Space;
+      // let it do that instead of also toggling playback underneath it.
+      if (target && ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(target.tagName)) return
+      const { slides, togglePlay } = useProject.getState()
+      if (slides.length === 0) return
+      event.preventDefault()
+      togglePlay()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className="app">

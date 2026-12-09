@@ -35,6 +35,7 @@
   --text-inverse: var(--color-black);
   --text-on-inverse-dim: rgb(0 0 0 / 0.45);
   --surface-on-inverse-dim: rgb(0 0 0 / 0.08);
+  --surface-glass: rgb(0 0 0 / 0.4); /* translucent chip over media, e.g. the player's counter */
 
   --icon-idle: var(--color-neutral-500);
   --icon-active: var(--color-neutral-900);

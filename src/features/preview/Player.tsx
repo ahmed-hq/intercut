@@ -45,12 +45,17 @@ export function Player() {
           />
         </div>
       ) : current ? (
-        <img
-          className="player__image"
-          src={current.url}
-          alt=""
-          style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
-        />
+        <>
+          <img
+            className="player__image"
+            src={current.url}
+            alt=""
+            style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
+          />
+          <span className="player__counter tabular">
+            {index + 1} / {slides.length}
+          </span>
+        </>
       ) : null}
     </div>
   )
