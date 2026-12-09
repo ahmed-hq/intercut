@@ -9,6 +9,7 @@ import {
 } from '../lib/duration.ts'
 import { createId } from '../lib/id.ts'
 import { reorder } from '../lib/reorder.ts'
+import { generateThumbnail } from '../lib/thumbnail.ts'
 import type { Fit, Ratio } from '../lib/ratio.ts'
 
 /**
@@ -16,12 +17,15 @@ import type { Fit, Ratio } from '../lib/ratio.ts'
  *
  * `file` is the File the user dropped in; it never leaves the device.
  * `url` is an object URL created for it, revoked when the slide is removed.
+ * `thumb` is a small downscaled object URL, filled in asynchronously after
+ * the slide is added, also revoked on removal.
  * `override` is this slide's own duration in seconds, if the user set one.
  */
 export interface Slide {
   readonly id: string
   readonly file: File
   readonly url: string
+  readonly thumb?: string | undefined
   readonly override?: number | undefined
 }
 
@@ -35,6 +39,8 @@ export interface ProjectState {
   playing: boolean
   /** The clip the user has selected, if any. */
   selectedId: string | null
+  /** A brief, self-clearing message — e.g. "2 files skipped". */
+  notice: string | null
 
   /** Append images, in the order given. */
   add: (files: readonly File[]) => void
@@ -58,6 +64,8 @@ export interface ProjectState {
   togglePlay: () => void
   /** Move the playhead forward by this many seconds, looping past the end. */
   advance: (deltaSeconds: number) => void
+  /** Show a brief message, cleared automatically after a few seconds. */
+  notify: (message: string) => void
 }
 
 export const useProject = create<ProjectState>((set, get) => ({
@@ -68,19 +76,35 @@ export const useProject = create<ProjectState>((set, get) => ({
   time: 0,
   playing: false,
   selectedId: null,
+  notice: null,
 
-  add: (files) =>
-    set((state) => ({
-      slides: [
-        ...state.slides,
-        ...files.map((file): Slide => ({ id: createId(), file, url: URL.createObjectURL(file) })),
-      ],
-    })),
+  add: (files) => {
+    const newSlides = files.map(
+      (file): Slide => ({ id: createId(), file, url: URL.createObjectURL(file) }),
+    )
+    set((state) => ({ slides: [...state.slides, ...newSlides] }))
+    for (const slide of newSlides) {
+      void generateThumbnail(slide.file).then((thumb) => {
+        if (thumb === undefined) return
+        const stillPresent = get().slides.some((s) => s.id === slide.id)
+        if (!stillPresent) {
+          URL.revokeObjectURL(thumb)
+          return
+        }
+        set((state) => ({
+          slides: state.slides.map((s) => (s.id === slide.id ? { ...s, thumb } : s)),
+        }))
+      })
+    }
+  },
 
   remove: (id) =>
     set((state) => {
       const slide = state.slides.find((s) => s.id === id)
-      if (slide) URL.revokeObjectURL(slide.url)
+      if (slide) {
+        URL.revokeObjectURL(slide.url)
+        if (slide.thumb) URL.revokeObjectURL(slide.thumb)
+      }
       const slides = state.slides.filter((s) => s.id !== id)
       return {
         slides,
@@ -142,7 +166,16 @@ export const useProject = create<ProjectState>((set, get) => ({
     if (slides.length === 0 || total <= 0) return
     set((state) => ({ time: (((state.time + deltaSeconds) % total) + total) % total }))
   },
+
+  notify: (message) => {
+    set({ notice: message })
+    setTimeout(() => {
+      if (get().notice === message) set({ notice: null })
+    }, NOTICE_DURATION_MS)
+  },
 }))
+
+const NOTICE_DURATION_MS = 4000
 
 function clamp(seconds: number): number {
   return roundToFrames(Math.min(seconds, MAX_DURATION))

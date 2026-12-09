@@ -4,6 +4,8 @@ import { TopBar } from './TopBar.tsx'
 import { useProject } from './store.ts'
 import { Canvas } from '../features/preview/Canvas.tsx'
 import { Timeline } from '../features/timeline/Timeline.tsx'
+import { DropOverlay } from '../features/import/DropOverlay.tsx'
+import { useGlobalDrop } from '../features/import/useGlobalDrop.ts'
 
 /**
  * The shell. Figma: "Desktop – v14 (Neat icons)" (10037:1139).
@@ -12,6 +14,8 @@ import { Timeline } from '../features/timeline/Timeline.tsx'
  * format rail + transport) and the timeline panel.
  */
 export function App() {
+  const dragging = useGlobalDrop()
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.code !== 'Space' || event.repeat) return
@@ -36,6 +40,7 @@ export function App() {
         <Canvas />
         <Timeline />
       </main>
+      <DropOverlay active={dragging} />
     </div>
   )
 }

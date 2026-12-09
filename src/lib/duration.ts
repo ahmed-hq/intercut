@@ -92,6 +92,19 @@ export function clipIndexAt(
   return clips.length - 1
 }
 
+/**
+ * Parse the chip's inline-edit input. Empty or "default" (any case/whitespace)
+ * means "clear the override"; a finite positive number means "set it"; anything
+ * else is invalid and the caller should leave the override as it is.
+ */
+export function parseOverrideInput(raw: string): number | undefined | false {
+  const trimmed = raw.trim()
+  if (trimmed === '' || trimmed.toLowerCase() === 'default') return undefined
+  const seconds = Number(trimmed)
+  if (!Number.isFinite(seconds) || seconds <= 0) return false
+  return seconds
+}
+
 /** True when any clip carries an override. Drives the "custom / Reset" note. */
 export function hasOverrides(clips: readonly HasOverride[]): boolean {
   return clips.some((clip) => clip.override !== undefined)

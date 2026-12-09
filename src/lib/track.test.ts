@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_DURATION, totalDuration } from './duration.ts'
 import {
   CLIP_GAP,
+  MIN_CLIP_WIDTH,
   PX_PER_SECOND,
   layoutClips,
   rulerMarks,
@@ -35,6 +36,23 @@ describe('layoutClips', () => {
 
   it('reports a track width without a trailing gap', () => {
     expect(trackWidth(layoutClips(figmaClips, DEFAULT_DURATION))).toBe(880)
+  })
+})
+
+describe('layoutClips with a minimum width', () => {
+  it('floors a very short clip at 64px', () => {
+    const [box] = layoutClips([clip(0.1)], DEFAULT_DURATION) // 0.1s * 200 = 20px
+    expect(box!.width).toBe(MIN_CLIP_WIDTH)
+  })
+
+  it('advances x by the floored width, so floored clips never overlap', () => {
+    const boxes = layoutClips([clip(0.1), clip(0.1)], DEFAULT_DURATION)
+    expect(boxes[1]!.x).toBe(boxes[0]!.x + MIN_CLIP_WIDTH + CLIP_GAP)
+  })
+
+  it('leaves clips at or above the floor unaffected', () => {
+    const [box] = layoutClips([clip(1)], DEFAULT_DURATION)
+    expect(box!.width).toBe(PX_PER_SECOND)
   })
 })
 

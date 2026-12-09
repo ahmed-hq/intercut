@@ -9,6 +9,7 @@ import {
   formatTimecode,
   framesFor,
   hasOverrides,
+  parseOverrideInput,
   resolveDuration,
   roundToFrames,
   startTimes,
@@ -147,6 +148,35 @@ describe('hasOverrides', () => {
 
   it('is true as soon as one clip is custom', () => {
     expect(hasOverrides([clip(), clip(1.2)])).toBe(true)
+  })
+})
+
+describe('parseOverrideInput', () => {
+  it('clears on an empty string', () => {
+    expect(parseOverrideInput('')).toBeUndefined()
+    expect(parseOverrideInput('   ')).toBeUndefined()
+  })
+
+  it('clears on the word "default", any case or whitespace', () => {
+    expect(parseOverrideInput('default')).toBeUndefined()
+    expect(parseOverrideInput('  Default ')).toBeUndefined()
+    expect(parseOverrideInput('DEFAULT')).toBeUndefined()
+  })
+
+  it('parses a plain number as seconds', () => {
+    expect(parseOverrideInput('1.5')).toBe(1.5)
+    expect(parseOverrideInput('  2 ')).toBe(2)
+  })
+
+  it('rejects non-numeric input', () => {
+    expect(parseOverrideInput('abc')).toBe(false)
+    expect(parseOverrideInput('1.5s')).toBe(false)
+  })
+
+  it('rejects negative or non-finite input', () => {
+    expect(parseOverrideInput('-1')).toBe(false)
+    expect(parseOverrideInput('NaN')).toBe(false)
+    expect(parseOverrideInput('Infinity')).toBe(false)
   })
 })
 
