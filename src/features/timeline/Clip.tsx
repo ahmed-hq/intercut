@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { useEffect, useState } from 'react'
+import { animate, useDragControls, useMotionValue, useReducedMotion } from 'motion/react'
+import { Reorder } from 'motion/react-m'
 import './Clip.css'
 import { Close } from '../../app/icons.tsx'
-import type { Slide } from '../../app/store.ts'
+import { useProject, type Slide } from '../../app/store.ts'
 import { formatDuration, parseOverrideInput } from '../../lib/duration.ts'
 import type { ClipBox } from '../../lib/track.ts'
+import { springs } from '../../styles/motion.ts'
 
 export interface ClipProps {
   slide: Slide
@@ -18,12 +19,32 @@ export interface ClipProps {
 }
 
 /** Figma: Track (10037:1222) clips. A thumbnail, a number badge, and an editable duration chip. */
-export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOverride }: ClipProps) {
+export function Clip({
+  slide,
+  index,
+  box,
+  selected,
+  onSelect,
+  onRemove,
+  onSetOverride,
+}: ClipProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({
-    id: slide.id,
-  })
+  const reorder = useProject((state) => state.reorder)
+  const scrubbingDefault = useProject((state) => state.scrubbingDefault)
+  const dragControls = useDragControls()
+  const [dragging, setDragging] = useState(false)
+  const width = useMotionValue(box.width)
+  const reducedMotion = useReducedMotion()
+
+  // Width springs to a new duration, except while the "Each image" slider is
+  // being dragged (it must track the cursor 1:1) or under reduced motion —
+  // an imperative animate() on a bare MotionValue doesn't get MotionConfig's
+  // reducedMotion handling for free.
+  useEffect(() => {
+    if (scrubbingDefault || reducedMotion) width.set(box.width)
+    else void animate(width, box.width, springs.smooth)
+  }, [box.width, scrubbingDefault, reducedMotion, width])
 
   function startEditing() {
     setText(box.duration.toFixed(1))
@@ -37,41 +58,52 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
   }
 
   return (
-    <div
-      ref={setNodeRef}
+    <Reorder.Item
+      as="div"
+      value={slide}
+      dragListener={false}
+      dragControls={dragControls}
+      // Reorder.Item makes itself a roving tab stop with its own arrow-key
+      // handling; clip__image is the focus target here, so opt the wrapper out.
+      tabIndex={undefined}
+      style={{ width }}
+      whileDrag={{ scale: 1.03 }}
+      transition={springs.snappy}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => setDragging(false)}
       className="clip"
-      style={{
-        left: `${box.x}px`,
-        width: `${box.width}px`,
-        transform: CSS.Translate.toString(transform),
-        transition,
-      }}
+      data-dragging={dragging ? '' : undefined}
     >
       {/*
-       * clip__image is both the select target and the drag handle (dnd-kit's
-       * setActivatorNodeRef), so its keydown merges dnd-kit's own handler
-       * (Space only — see Track.tsx's KeyboardSensor config) with Enter for
-       * select. The chip button and its input stop keydown/pointerdown
+       * clip__image is the select target and the drag handle: a pointerdown
+       * here starts the Reorder.Item's drag. Arrow keys swap the clip one slot
+       * immediately. The chip button and its input stop keydown/pointerdown
        * propagation so typing or a text-selection drag inside them can't
-       * reach dnd-kit's activator.
+       * start a drag or a swap.
        */}
       <div
-        ref={setActivatorNodeRef}
+        role="button"
+        tabIndex={0}
         className="clip__image"
-        {...attributes}
         aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
         aria-pressed={selected}
         onClick={onSelect}
-        {...listeners}
+        onPointerDown={(event) => dragControls.start(event)}
         onKeyDown={(event) => {
-          listeners?.onKeyDown?.(event)
           if (event.key === 'Enter') {
             event.preventDefault()
             onSelect()
+          } else if (event.key === 'ArrowLeft') {
+            event.preventDefault()
+            reorder(index, index - 1)
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault()
+            reorder(index, index + 1)
           }
         }}
       >
-        {slide.thumb ? <img src={slide.thumb} alt="" /> : null}
+        {/* Not natively draggable: an HTML image drag would cancel the reorder gesture. */}
+        {slide.thumb ? <img src={slide.thumb} alt="" draggable={false} /> : null}
         <span className="clip__index tabular">{index + 1}</span>
         {editing ? (
           <input
@@ -105,9 +137,14 @@ export function Clip({ slide, index, box, selected, onSelect, onRemove, onSetOve
           </button>
         )}
       </div>
-      <button type="button" className="clip__remove" aria-label={`Remove slide ${index + 1}`} onClick={onRemove}>
+      <button
+        type="button"
+        className="clip__remove"
+        aria-label={`Remove slide ${index + 1}`}
+        onClick={onRemove}
+      >
         <Close size={12} />
       </button>
-    </div>
+    </Reorder.Item>
   )
 }

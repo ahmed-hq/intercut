@@ -1,6 +1,6 @@
 .clip {
-  position: absolute;
-  top: var(--clip-top);
+  /* Positioned by .track__row's flex flow; width comes from a motion value. */
+  flex: none;
   height: var(--clip-height);
   padding: 4px;
   border-radius: var(--radius-clip);
@@ -18,6 +18,11 @@
 }
 
 .clip__image[aria-pressed='true'] {
+  background: var(--surface-raised);
+}
+
+/* A clip being dragged lifts to the raised tone, same as selected. */
+.clip[data-dragging] .clip__image {
   background: var(--surface-raised);
 }
 

@@ -1,22 +1,11 @@
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type Modifier,
-} from '@dnd-kit/core'
-import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { LazyMotion, domMax } from 'motion/react'
+import { Reorder } from 'motion/react-m'
 import './Track.css'
 import { Clip } from './Clip.tsx'
 import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
+import { diffReorder } from '../../lib/reorder.ts'
 import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
-
-/** Keeps drag movement on the horizontal axis only. */
-const restrictToHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 })
 
 /**
  * Figma: Track (10037:1222).
@@ -35,24 +24,6 @@ export function Track() {
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
   const time = useProject((state) => state.time)
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    // Space only (not dnd-kit's default Space+Enter) for pickup/drop, so
-    // Enter stays free for a clip's own keyboard selection.
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
-    }),
-  )
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event
-    if (!over || active.id === over.id) return
-    const from = slides.findIndex((s) => s.id === active.id)
-    const to = slides.findIndex((s) => s.id === over.id)
-    if (from !== -1 && to !== -1) reorder(from, to)
-  }
 
   if (slides.length === 0) return <div className="track" />
 
@@ -80,13 +51,22 @@ export function Track() {
           ),
         )}
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-          modifiers={[restrictToHorizontal]}
-        >
-          <SortableContext items={slides.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
+        {/*
+         * The clips sit in flow inside the group (see .track__row). Reorder
+         * renders `m` components, so this narrower LazyMotion scope loads
+         * domMax (drag + layout) for just the reorder.
+         */}
+        <LazyMotion features={domMax} strict>
+          <Reorder.Group
+            as="div"
+            axis="x"
+            className="track__row"
+            values={slides}
+            onReorder={(next) => {
+              const move = diffReorder(slides, next)
+              if (move) reorder(move.from, move.to)
+            }}
+          >
             {slides.map((slide, index) => (
               <Clip
                 key={slide.id}
@@ -102,8 +82,8 @@ export function Track() {
                 onSetOverride={(seconds) => setOverride(slide.id, seconds)}
               />
             ))}
-          </SortableContext>
-        </DndContext>
+          </Reorder.Group>
+        </LazyMotion>
 
         {trims.map((x, index) => (
           <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />

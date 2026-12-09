@@ -15,6 +15,23 @@
   min-width: 100%;
 }
 
+/*
+ * ---- Clips ----
+ * Clips sit in flow: width + the 8px gap, cumulatively — the same math as
+ * layoutClips, so the absolutely positioned ruler/trims/playhead above and
+ * below still land on the clips' edges.
+ */
+
+.track__row {
+  position: absolute;
+  top: var(--clip-top);
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--clip-gap);
+  height: var(--clip-height);
+}
+
 /* ---- Ruler ---- */
 
 .track__label {
