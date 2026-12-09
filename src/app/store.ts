@@ -41,6 +41,8 @@ export interface ProjectState {
   selectedId: string | null
   /** A brief, self-clearing message — e.g. "2 files skipped". */
   notice: string | null
+  /** Whether the "Each image" duration slider is actively being dragged. */
+  scrubbingDefault: boolean
 
   /** Append images, in the order given. */
   add: (files: readonly File[]) => void
@@ -66,6 +68,8 @@ export interface ProjectState {
   advance: (deltaSeconds: number) => void
   /** Show a brief message, cleared automatically after a few seconds. */
   notify: (message: string) => void
+  /** Mark whether the default-duration slider is currently being dragged. */
+  setScrubbingDefault: (value: boolean) => void
 }
 
 export const useProject = create<ProjectState>((set, get) => ({
@@ -77,6 +81,7 @@ export const useProject = create<ProjectState>((set, get) => ({
   playing: false,
   selectedId: null,
   notice: null,
+  scrubbingDefault: false,
 
   add: (files) => {
     const newSlides = files.map(
@@ -173,6 +178,8 @@ export const useProject = create<ProjectState>((set, get) => ({
       if (get().notice === message) set({ notice: null })
     }, NOTICE_DURATION_MS)
   },
+
+  setScrubbingDefault: (scrubbingDefault) => set({ scrubbingDefault }),
 }))
 
 const NOTICE_DURATION_MS = 4000

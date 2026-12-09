@@ -19,9 +19,21 @@ export interface SliderProps {
   format: (seconds: number) => string
   onChange: (value: number) => void
   ariaLabel: string
+  /** Fires on pointer down/up (and release outside the element) around a drag. */
+  onScrubChange?: (scrubbing: boolean) => void
 }
 
-export function Slider({ label, value, min, max, step, format, onChange, ariaLabel }: SliderProps) {
+export function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format,
+  onChange,
+  ariaLabel,
+  onScrubChange,
+}: SliderProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
 
@@ -81,6 +93,10 @@ export function Slider({ label, value, min, max, step, format, onChange, ariaLab
         value={value}
         aria-label={ariaLabel}
         onChange={(event) => onChange(event.target.valueAsNumber)}
+        onPointerDown={() => onScrubChange?.(true)}
+        onPointerUp={() => onScrubChange?.(false)}
+        onPointerLeave={() => onScrubChange?.(false)}
+        onBlur={() => onScrubChange?.(false)}
       />
     </div>
   )
