@@ -56,6 +56,8 @@ export interface ProjectState {
   /** Jump to the previous (-1) or next (+1) slide's first frame. */
   step: (direction: -1 | 1) => void
   togglePlay: () => void
+  /** Move the playhead forward by this many seconds, looping past the end. */
+  advance: (deltaSeconds: number) => void
 }
 
 export const useProject = create<ProjectState>((set, get) => ({
@@ -79,29 +81,38 @@ export const useProject = create<ProjectState>((set, get) => ({
     set((state) => {
       const slide = state.slides.find((s) => s.id === id)
       if (slide) URL.revokeObjectURL(slide.url)
+      const slides = state.slides.filter((s) => s.id !== id)
       return {
-        slides: state.slides.filter((s) => s.id !== id),
+        slides,
         selectedId: state.selectedId === id ? null : state.selectedId,
+        time: clampTime(state.time, slides, state.defaultDuration),
+        playing: slides.length === 0 ? false : state.playing,
       }
     }),
 
   reorder: (from, to) => set((state) => ({ slides: reorder(state.slides, from, to) })),
 
   setOverride: (id, seconds) =>
-    set((state) => ({
-      slides: state.slides.map((slide) =>
+    set((state) => {
+      const slides = state.slides.map((slide) =>
         slide.id === id
           ? { ...slide, override: seconds === undefined ? undefined : clamp(seconds) }
           : slide,
-      ),
-    })),
+      )
+      return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
+    }),
 
   clearOverrides: () =>
-    set((state) => ({
-      slides: state.slides.map(({ override: _override, ...slide }) => slide),
-    })),
+    set((state) => {
+      const slides = state.slides.map(({ override: _override, ...slide }) => slide)
+      return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
+    }),
 
-  setDefault: (seconds) => set({ defaultDuration: clamp(seconds) }),
+  setDefault: (seconds) =>
+    set((state) => {
+      const defaultDuration = clamp(seconds)
+      return { defaultDuration, time: clampTime(state.time, state.slides, defaultDuration) }
+    }),
 
   setRatio: (ratio) => set({ ratio }),
 
@@ -124,8 +135,21 @@ export const useProject = create<ProjectState>((set, get) => ({
   },
 
   togglePlay: () => set((state) => ({ playing: !state.playing })),
+
+  advance: (deltaSeconds) => {
+    const { slides, defaultDuration } = get()
+    const total = totalDuration(slides, defaultDuration)
+    if (slides.length === 0 || total <= 0) return
+    set((state) => ({ time: (((state.time + deltaSeconds) % total) + total) % total }))
+  },
 }))
 
 function clamp(seconds: number): number {
   return roundToFrames(Math.min(seconds, MAX_DURATION))
+}
+
+/** Keep the playhead inside the (possibly shrunk) slideshow after an edit. */
+function clampTime(time: number, slides: readonly Slide[], defaultDuration: number): number {
+  if (slides.length === 0) return 0
+  return Math.min(Math.max(0, time), totalDuration(slides, defaultDuration))
 }

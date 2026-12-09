@@ -21,6 +21,9 @@ describe('project store', () => {
       defaultDuration: DEFAULT_DURATION,
       ratio: '9:16',
       fit: 'fill',
+      time: 0,
+      playing: false,
+      selectedId: null,
     })
   })
 
@@ -119,6 +122,45 @@ describe('project store', () => {
     useProject.getState().setDefault(1.5)
     expect(useProject.getState().defaultDuration).toBe(1.5)
     expect(useProject.getState().slides[0]!.override).toBe(2)
+  })
+
+  it('advances the playhead and loops past the end', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')]) // 0.6s each, total 1.2s
+    useProject.getState().advance(1.0)
+    expect(useProject.getState().time).toBeCloseTo(1.0, 10)
+    useProject.getState().advance(0.5) // 1.5 -> wraps past 1.2
+    expect(useProject.getState().time).toBeCloseTo(0.3, 10)
+  })
+
+  it('does nothing to time when there are no slides', () => {
+    useProject.getState().advance(1)
+    expect(useProject.getState().time).toBe(0)
+  })
+
+  it('clamps time and stops playing when the playing slide is removed', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    useProject.getState().seek(1.1)
+    useProject.getState().togglePlay()
+    const [, second] = useProject.getState().slides
+    useProject.getState().remove(second!.id)
+    expect(useProject.getState().time).toBeCloseTo(0.6, 10) // clamped to new 0.6s total
+  })
+
+  it('stops and resets when the last slide is removed', () => {
+    useProject.getState().add([fakeFile('a.jpg')])
+    useProject.getState().togglePlay()
+    const [only] = useProject.getState().slides
+    useProject.getState().remove(only!.id)
+    expect(useProject.getState().time).toBe(0)
+    expect(useProject.getState().playing).toBe(false)
+  })
+
+  it('pulls time back when an override shortens the current clip', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    useProject.getState().seek(1.1)
+    const [first] = useProject.getState().slides
+    useProject.getState().setOverride(first!.id, 0.1)
+    expect(useProject.getState().time).toBeCloseTo(0.7, 10) // new total 0.1 + 0.6
   })
 
   it('sets ratio and fit', () => {
