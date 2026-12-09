@@ -14,9 +14,12 @@ import { Timeline } from '../features/timeline/Timeline.tsx'
 export function App() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.code !== 'Space') return
+      if (event.code !== 'Space' || event.repeat) return
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       const target = event.target as HTMLElement | null
-      if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return
+      // A focused button (play, a clip, Export...) also activates on Space;
+      // let it do that instead of also toggling playback underneath it.
+      if (target && ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(target.tagName)) return
       const { slides, togglePlay } = useProject.getState()
       if (slides.length === 0) return
       event.preventDefault()

@@ -137,13 +137,14 @@ describe('project store', () => {
     expect(useProject.getState().time).toBe(0)
   })
 
-  it('clamps time and stops playing when the playing slide is removed', () => {
+  it('clamps time to the new total when the playing slide is removed, without stopping playback', () => {
     useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
     useProject.getState().seek(1.1)
     useProject.getState().togglePlay()
     const [, second] = useProject.getState().slides
     useProject.getState().remove(second!.id)
     expect(useProject.getState().time).toBeCloseTo(0.6, 10) // clamped to new 0.6s total
+    expect(useProject.getState().playing).toBe(true) // a slide remains, so playback continues
   })
 
   it('stops and resets when the last slide is removed', () => {

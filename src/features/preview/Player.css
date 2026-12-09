@@ -36,7 +36,7 @@
   left: 8px;
   padding: 4px 8px;
   border-radius: var(--radius-pill);
-  background: rgb(0 0 0 / 0.4);
+  background: var(--surface-glass);
   backdrop-filter: blur(8px);
   color: var(--text-primary);
   font-size: var(--text-size-sm);
