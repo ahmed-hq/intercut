@@ -1,5 +1,7 @@
+import { m } from 'motion/react'
 import './AddButton.css'
 import { Plus } from '../../app/icons.tsx'
+import { pressTap, springs } from '../../styles/motion.ts'
 import { ACCEPTED_TYPES, useImport } from './useImport.ts'
 
 /** Figma: Add (10037:1218). */
@@ -8,10 +10,16 @@ export function AddButton() {
 
   return (
     <>
-      <button type="button" className="add" onClick={openPicker}>
+      <m.button
+        type="button"
+        className="add"
+        onClick={openPicker}
+        whileTap={pressTap}
+        transition={springs.press}
+      >
         <Plus size={14} />
         <span>Add</span>
-      </button>
+      </m.button>
       <input
         ref={inputRef}
         type="file"

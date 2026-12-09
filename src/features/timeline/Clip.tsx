@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { animate, useDragControls, useMotionValue, useReducedMotion } from 'motion/react'
+import { animate, m, useDragControls, useMotionValue, useReducedMotion } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Clip.css'
 import { Close } from '../../app/icons.tsx'
 import { useProject, type Slide } from '../../app/store.ts'
 import { formatDuration, parseOverrideInput } from '../../lib/duration.ts'
 import type { ClipBox } from '../../lib/track.ts'
-import { durations, springs, staggerDelay } from '../../styles/motion.ts'
+import { durations, pressTap, springs, staggerDelay } from '../../styles/motion.ts'
 
 export interface ClipProps {
   slide: Slide
@@ -87,13 +87,15 @@ export function Clip({
        * propagation so typing or a text-selection drag inside them can't
        * start a drag or a swap.
        */}
-      <div
+      <m.div
         role="button"
         tabIndex={0}
         className="clip__image"
         aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
         aria-pressed={selected}
         onClick={onSelect}
+        whileTap={pressTap}
+        transition={springs.press}
         onPointerDown={(event) => dragControls.start(event)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -142,15 +144,17 @@ export function Clip({
             {formatDuration(box.duration)}
           </button>
         )}
-      </div>
-      <button
+      </m.div>
+      <m.button
         type="button"
         className="clip__remove"
         aria-label={`Remove slide ${index + 1}`}
         onClick={onRemove}
+        whileTap={pressTap}
+        transition={springs.press}
       >
         <Close size={12} />
-      </button>
+      </m.button>
     </Reorder.Item>
   )
 }

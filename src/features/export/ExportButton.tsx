@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { m } from 'motion/react'
 import './ExportButton.css'
 import { Download } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { exportFileName } from '../../lib/exportPlan.ts'
+import { pressTap, springs } from '../../styles/motion.ts'
 import { ExportUnsupportedError } from './errors.ts'
 
 /**
@@ -57,11 +59,13 @@ export function ExportButton() {
   }, [slides, defaultDuration, ratio, fit, exporting])
 
   return (
-    <button
+    <m.button
       type="button"
       className="export"
       disabled={exporting || slides.length === 0}
       onClick={() => void runExport()}
+      whileTap={pressTap}
+      transition={springs.press}
     >
       {exporting ? (
         <span className="export__fill" style={{ width: `${progress * 100}%` }} aria-hidden="true" />
@@ -71,6 +75,6 @@ export function ExportButton() {
         {exporting ? `Exporting… ${Math.round(progress * 100)}%` : 'Export MP4'}
       </span>
       {exporting ? null : <kbd className="export__kbd">⌘E</kbd>}
-    </button>
+    </m.button>
   )
 }

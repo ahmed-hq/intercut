@@ -5,7 +5,7 @@ import { clipIndexAt } from '../../lib/duration.ts'
 import { aspect } from '../../lib/ratio.ts'
 import { ACCEPTED_TYPES, useImport } from '../import/useImport.ts'
 import { Plus } from '../../app/icons.tsx'
-import { springs } from '../../styles/motion.ts'
+import { pressTap, springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Player (10037:1161). The frame at the chosen ratio, showing
@@ -35,10 +35,16 @@ export function Player() {
     >
       {slides.length === 0 ? (
         <div className="player__empty">
-          <button type="button" className="player__empty-button" onClick={openPicker}>
+          <m.button
+            type="button"
+            className="player__empty-button"
+            onClick={openPicker}
+            whileTap={pressTap}
+            transition={springs.press}
+          >
             <Plus size={14} />
             <span>Drop photos to start</span>
-          </button>
+          </m.button>
           <input
             ref={inputRef}
             type="file"

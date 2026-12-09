@@ -5,7 +5,7 @@ import { FillIcon, FitIcon, RatioIcon } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { RATIOS, formatFrameSize } from '../../lib/ratio.ts'
 import type { Ratio } from '../../lib/ratio.ts'
-import { durations, springs } from '../../styles/motion.ts'
+import { durations, pressTap, springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Format Rail (10037:1162) and its hover tooltip (10037:1186).
@@ -25,7 +25,7 @@ export function FormatRail() {
     <div className="rail-wrap">
       <div className="rail" role="radiogroup" aria-label="Aspect ratio">
         {RATIOS.map((value) => (
-          <button
+          <m.button
             key={value}
             type="button"
             role="radio"
@@ -37,42 +37,48 @@ export function FormatRail() {
             onMouseLeave={() => setHovered((current) => (current === value ? null : current))}
             onFocus={() => setHovered(value)}
             onBlur={() => setHovered((current) => (current === value ? null : current))}
+            whileTap={pressTap}
+            transition={springs.press}
           >
             {value === ratio && (
               <m.span layoutId="ratio-ring" className="rail__ring" transition={springs.smooth} />
             )}
             <RatioIcon ratio={value} />
-          </button>
+          </m.button>
         ))}
 
         <span className="rail__divider" aria-hidden="true" />
 
-        <button
+        <m.button
           type="button"
           role="radio"
           aria-checked={fit === 'fill'}
           aria-label="Fill the frame"
           className="rail__tile"
           onClick={() => setFit('fill')}
+          whileTap={pressTap}
+          transition={springs.press}
         >
           {fit === 'fill' && (
             <m.span layoutId="fit-ring" className="rail__ring" transition={springs.smooth} />
           )}
           <FillIcon />
-        </button>
-        <button
+        </m.button>
+        <m.button
           type="button"
           role="radio"
           aria-checked={fit === 'fit'}
           aria-label="Fit the whole photo"
           className="rail__tile"
           onClick={() => setFit('fit')}
+          whileTap={pressTap}
+          transition={springs.press}
         >
           {fit === 'fit' && (
             <m.span layoutId="fit-ring" className="rail__ring" transition={springs.smooth} />
           )}
           <FitIcon />
-        </button>
+        </m.button>
       </div>
 
       <AnimatePresence>

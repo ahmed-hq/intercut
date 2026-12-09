@@ -4,7 +4,7 @@ import { AddButton } from '../import/AddButton.tsx'
 import { DurationSlider } from './DurationSlider.tsx'
 import { useProject } from '../../app/store.ts'
 import { formatDuration, totalDuration } from '../../lib/duration.ts'
-import { durations, ease } from '../../styles/motion.ts'
+import { durations, ease, pressTap, springs } from '../../styles/motion.ts'
 
 /** Figma: Header (10037:1205). Title and counts left, timing controls right. */
 export function TimelineHeader() {
@@ -36,9 +36,15 @@ export function TimelineHeader() {
             >
               <span className="tl-custom__dot" aria-hidden="true" />
               <span className="tl-custom__label">{customCount} custom</span>
-              <button type="button" className="tl-custom__reset" onClick={clearOverrides}>
+              <m.button
+                type="button"
+                className="tl-custom__reset"
+                onClick={clearOverrides}
+                whileTap={pressTap}
+                transition={springs.press}
+              >
                 Reset
-              </button>
+              </m.button>
             </m.div>
           ) : null}
         </AnimatePresence>
