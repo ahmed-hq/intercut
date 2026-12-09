@@ -2,10 +2,11 @@ import { AnimatePresence, LazyMotion, domMax } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Track.css'
 import { Clip } from './Clip.tsx'
+import { Playhead } from './Playhead.tsx'
 import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
 import { diffReorder } from '../../lib/reorder.ts'
-import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
+import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/track.ts'
 
 /**
  * Figma: Track (10037:1222).
@@ -23,7 +24,6 @@ export function Track() {
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
-  const time = useProject((state) => state.time)
 
   if (slides.length === 0) return <div className="track" />
 
@@ -31,7 +31,6 @@ export function Track() {
   const total = totalDuration(slides, defaultDuration)
   const marks = rulerMarks(boxes, total)
   const trims = trimPositions(boxes)
-  const playheadX = timeToX(boxes, Math.min(time, total))
 
   return (
     <div className="track">
@@ -91,9 +90,7 @@ export function Track() {
           <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />
         ))}
 
-        <span className="track__playhead" style={{ left: `${playheadX}px` }} aria-hidden="true">
-          <span className="track__knob" />
-        </span>
+        <Playhead boxes={boxes} total={total} />
       </div>
     </div>
   )
