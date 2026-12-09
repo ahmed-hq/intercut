@@ -10,10 +10,9 @@ import { planExportFrames } from '../../lib/exportPlan.ts'
 import { frameSize, type Fit, type Ratio } from '../../lib/ratio.ts'
 import { limitDecode } from '../../lib/decodeLimit.ts'
 import type { Slide } from '../../app/store.ts'
+import { ExportUnsupportedError, UNSUPPORTED_MESSAGE } from './errors.ts'
 
-export class ExportUnsupportedError extends Error {}
-
-const UNSUPPORTED_MESSAGE = "Your browser can't export video. Try Chrome or Edge."
+export { ExportUnsupportedError }
 
 export interface EncodeParams {
   readonly slides: readonly Pick<Slide, 'file' | 'override'>[]

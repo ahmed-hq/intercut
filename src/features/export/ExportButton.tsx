@@ -3,6 +3,7 @@ import './ExportButton.css'
 import { Download } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { exportFileName } from '../../lib/exportPlan.ts'
+import { ExportUnsupportedError } from './errors.ts'
 
 /**
  * Figma: Export (10037:1150). The one off-white surface in the UI.
@@ -23,12 +24,9 @@ export function ExportButton() {
     if (exporting || slides.length === 0) return
     setExporting(true)
     setProgress(0)
-    const encoderModule = await import('./encoder.ts')
     try {
-      const blob = await encoderModule.encodeSlideshow(
-        { slides, defaultDuration, ratio, fit },
-        setProgress,
-      )
+      const { encodeSlideshow } = await import('./encoder.ts')
+      const blob = await encodeSlideshow({ slides, defaultDuration, ratio, fit }, setProgress)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -36,9 +34,12 @@ export function ExportButton() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (err) {
-      const message =
-        err instanceof encoderModule.ExportUnsupportedError ? err.message : 'Export failed. Try again.'
-      notify(message)
+      if (err instanceof ExportUnsupportedError) {
+        notify(err.message)
+      } else {
+        console.error(err)
+        notify('Export failed. Try again.')
+      }
     } finally {
       setExporting(false)
     }
