@@ -16,6 +16,7 @@ export function Track() {
   const defaultDuration = useProject((state) => state.defaultDuration)
   const selectedId = useProject((state) => state.selectedId)
   const select = useProject((state) => state.select)
+  const seek = useProject((state) => state.seek)
   const time = useProject((state) => state.time)
 
   if (slides.length === 0) return <Dropzone />
@@ -54,7 +55,10 @@ export function Track() {
               aria-label={`Slide ${index + 1}, ${formatDuration(box.duration)}`}
               aria-pressed={slide.id === selectedId}
               style={{ left: `${box.x}px`, width: `${box.width}px` }}
-              onClick={() => select(slide.id === selectedId ? null : slide.id)}
+              onClick={() => {
+                select(slide.id === selectedId ? null : slide.id)
+                seek(box.start)
+              }}
             >
               <span className="clip__image">
                 <img src={slide.url} alt="" />
