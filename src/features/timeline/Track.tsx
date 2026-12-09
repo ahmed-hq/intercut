@@ -1,4 +1,4 @@
-import { LazyMotion, domMax } from 'motion/react'
+import { AnimatePresence, LazyMotion, domMax } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Track.css'
 import { Clip } from './Clip.tsx'
@@ -67,21 +67,23 @@ export function Track() {
               if (move) reorder(move.from, move.to)
             }}
           >
-            {slides.map((slide, index) => (
-              <Clip
-                key={slide.id}
-                slide={slide}
-                index={index}
-                box={boxes[index]!}
-                selected={slide.id === selectedId}
-                onSelect={() => {
-                  select(slide.id === selectedId ? null : slide.id)
-                  seek(boxes[index]!.start)
-                }}
-                onRemove={() => remove(slide.id)}
-                onSetOverride={(seconds) => setOverride(slide.id, seconds)}
-              />
-            ))}
+            <AnimatePresence>
+              {slides.map((slide, index) => (
+                <Clip
+                  key={slide.id}
+                  slide={slide}
+                  index={index}
+                  box={boxes[index]!}
+                  selected={slide.id === selectedId}
+                  onSelect={() => {
+                    select(slide.id === selectedId ? null : slide.id)
+                    seek(boxes[index]!.start)
+                  }}
+                  onRemove={() => remove(slide.id)}
+                  onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+                />
+              ))}
+            </AnimatePresence>
           </Reorder.Group>
         </LazyMotion>
 

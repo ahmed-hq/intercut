@@ -6,7 +6,7 @@ import { Close } from '../../app/icons.tsx'
 import { useProject, type Slide } from '../../app/store.ts'
 import { formatDuration, parseOverrideInput } from '../../lib/duration.ts'
 import type { ClipBox } from '../../lib/track.ts'
-import { springs } from '../../styles/motion.ts'
+import { durations, springs, staggerDelay } from '../../styles/motion.ts'
 
 export interface ClipProps {
   slide: Slide
@@ -34,7 +34,10 @@ export function Clip({
   const scrubbingDefault = useProject((state) => state.scrubbingDefault)
   const dragControls = useDragControls()
   const [dragging, setDragging] = useState(false)
-  const width = useMotionValue(box.width)
+  // Seeded at 0 rather than box.width: the effect below sees box.width as a
+  // mismatched dependency on mount and animates width from 0 to box.width,
+  // giving a fresh clip its grow-in for free — no second animate() call.
+  const width = useMotionValue(0)
   const reducedMotion = useReducedMotion()
 
   // Width springs to a new duration, except while the "Each image" slider is
@@ -67,6 +70,9 @@ export function Clip({
       // handling; clip__image is the focus target here, so opt the wrapper out.
       tabIndex={undefined}
       style={{ width }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: { delay: staggerDelay(index), duration: durations.base } }}
+      exit={{ width: 0, opacity: 0, transition: { duration: durations.base } }}
       whileDrag={{ scale: 1.03 }}
       transition={springs.snappy}
       onDragStart={() => setDragging(true)}
