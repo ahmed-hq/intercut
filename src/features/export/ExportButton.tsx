@@ -33,6 +33,10 @@ export function ExportButton() {
 
   async function runExport() {
     if (exporting || slides.length === 0) return
+    // The fill still holds the last run's 100%. Snap it to empty (jump also
+    // stops any in-flight tween) so the effect's animate-to-0 below is a
+    // no-op, not a visible drain from full.
+    progressX.jump(0)
     setExporting(true)
     setProgress(0)
     try {
