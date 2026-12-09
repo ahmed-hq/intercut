@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence, LazyMotion, domMax } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Track.css'
@@ -8,6 +8,7 @@ import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
 import { diffReorder, newcomerOrder } from '../../lib/reorder.ts'
 import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/track.ts'
+import { useLiveOverlay } from './useLiveOverlay.ts'
 
 /**
  * Figma: Track (10037:1222).
@@ -15,6 +16,10 @@ import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/tr
  * A second-ruler across the top, duration-sized clips beneath it, a trim
  * handle in each gap, and the playhead with its knob over everything.
  * Dragging the handles arrives in a later issue.
+ *
+ * The ruler, handles and playhead render at their settled positions in
+ * `data-x`; useLiveOverlay moves them onto the clips' live edges while clip
+ * widths are still springing.
  */
 export function Track() {
   const slides = useProject((state) => state.slides)
@@ -25,6 +30,7 @@ export function Track() {
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
+  const innerRef = useRef<HTMLDivElement>(null)
 
   // Which clips just arrived, numbered within their own batch, so the
   // entrance stagger starts from zero for every import (derived state: React
@@ -36,28 +42,35 @@ export function Track() {
     setNewcomers(newcomerOrder(seen.map((s) => s.id), slides.map((s) => s.id)))
   }
 
-  if (slides.length === 0) return <div className="track" />
-
   const boxes = layoutClips(slides, defaultDuration)
   const total = totalDuration(slides, defaultDuration)
+  const { playheadRef, schedulePlace } = useLiveOverlay(
+    innerRef,
+    slides.map((slide) => slide.id),
+    boxes,
+    total,
+  )
+
+  if (slides.length === 0) return <div className="track" />
+
   const marks = rulerMarks(boxes, total)
   const trims = trimPositions(boxes)
 
   return (
     <div className="track">
-      <div className="track__inner" style={{ width: `${trackWidth(boxes)}px` }}>
+      <div ref={innerRef} className="track__inner" style={{ width: `${trackWidth(boxes)}px` }}>
         {marks.map((mark) =>
           mark.label ? (
             <span
               key={mark.time}
               className="track__label tabular"
               data-first={mark.time === 0 ? '' : undefined}
-              style={{ left: `${mark.x}px` }}
+              data-x={mark.x}
             >
               {mark.label}
             </span>
           ) : (
-            <span key={mark.time} className="track__tick" style={{ left: `${mark.x}px` }} />
+            <span key={mark.time} className="track__tick" data-x={mark.x} />
           ),
         )}
 
@@ -77,7 +90,8 @@ export function Track() {
               if (move) reorder(move.from, move.to)
             }}
           >
-            <AnimatePresence>
+            {/* An exited clip's gap closes on unmount; re-place the overlay then. */}
+            <AnimatePresence onExitComplete={schedulePlace}>
               {slides.map((slide, index) => (
                 <Clip
                   key={slide.id}
@@ -92,6 +106,7 @@ export function Track() {
                   }}
                   onRemove={() => remove(slide.id)}
                   onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+                  onWidthChange={schedulePlace}
                 />
               ))}
             </AnimatePresence>
@@ -99,10 +114,10 @@ export function Track() {
         </LazyMotion>
 
         {trims.map((x, index) => (
-          <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />
+          <span key={index} className="track__trim" data-x={x} aria-hidden="true" />
         ))}
 
-        <Playhead boxes={boxes} total={total} />
+        <Playhead ref={playheadRef} />
       </div>
     </div>
   )

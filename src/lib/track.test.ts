@@ -7,6 +7,7 @@ import {
   layoutClips,
   rulerMarks,
   timeToX,
+  toLiveX,
   trackWidth,
   trimPositions,
   xToTime,
@@ -108,5 +109,42 @@ describe('trimPositions', () => {
   it('has no handle after the last clip', () => {
     expect(trimPositions(layoutClips([clip()], DEFAULT_DURATION))).toEqual([])
     expect(CLIP_GAP).toBe(8)
+  })
+})
+
+describe('toLiveX', () => {
+  const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+  const total = totalDuration(figmaClips, DEFAULT_DURATION)
+
+  it('is the identity once the clips have settled', () => {
+    const live = boxes.map(({ x, width }) => ({ x, width }))
+    for (const mark of rulerMarks(boxes, total)) expect(toLiveX(boxes, live, mark.x)).toBe(mark.x)
+    for (const x of trimPositions(boxes)) expect(toLiveX(boxes, live, x)).toBe(x)
+  })
+
+  it('keeps a mark on its cut while a clip is still growing', () => {
+    // Clip 3 (240px at rest) is only 120px wide so far; everything after it
+    // is 120px further left than its resting spot.
+    const live = boxes.map(({ x, width }, i) =>
+      i < 2 ? { x, width } : i === 2 ? { x, width: 120 } : { x: x - 120, width },
+    )
+    // 2.4s is the cut after clip 3 (rest x 496 = 256 + 240).
+    expect(toLiveX(boxes, live, timeToX(boxes, 2.4))).toBe(256 + 120)
+    // The 3s label (rest 624, Figma) is the cut after clip 4, which has its
+    // full width but has been pushed 120px left.
+    expect(toLiveX(boxes, live, timeToX(boxes, 3))).toBe(624 - 120)
+    // Halfway through clip 3 stays halfway through its live width.
+    expect(toLiveX(boxes, live, 256 + 120)).toBe(256 + 60)
+    // The trim handle in the gap after clip 3 rides the live trailing edge.
+    expect(toLiveX(boxes, live, trimPositions(boxes)[2]!)).toBe(256 + 120 + CLIP_GAP / 2)
+  })
+
+  it('collapses a clip’s marks to its left edge while it has no width yet', () => {
+    const live = boxes.map(({ x, width }, i) => (i === 5 ? { x, width: 0 } : { x, width }))
+    expect(toLiveX(boxes, live, boxes[5]!.x + 60)).toBe(boxes[5]!.x)
+  })
+
+  it('falls back to the resting box when a live box is missing', () => {
+    expect(toLiveX(boxes, [], 300)).toBe(300)
   })
 })

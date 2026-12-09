@@ -1,43 +1,15 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { m, useMotionValue } from 'motion/react'
-import { useProject } from '../../app/store.ts'
-import { timeToX, type ClipBox } from '../../lib/track.ts'
+import type { Ref } from 'react'
 
 /**
- * The playhead's x position is driven by a Motion value fed from a direct
- * vanilla-store subscription, not a `useProject((state) => state.time)`
- * selector — so playback (time ticking ~60fps via rAF) never re-renders
- * `Track` or any clip beneath it. `boxesRef`/`totalRef` keep the latest
- * layout available to the subscription's closure without re-subscribing;
- * they're refreshed in a layout effect (every render, no deps) rather than
- * during render itself, since mutating a ref mid-render is unsafe.
+ * The playhead line and knob. Track's useLiveOverlay positions it by writing
+ * `left` directly, fed from a vanilla-store subscription (not a
+ * `useProject((state) => state.time)` selector) — so playback, with time
+ * ticking ~60fps via rAF, never re-renders Track or any clip beneath it.
  */
-export function Playhead({ boxes, total }: { boxes: ClipBox[]; total: number }) {
-  const x = useMotionValue(0)
-  const boxesRef = useRef(boxes)
-  const totalRef = useRef(total)
-
-  useLayoutEffect(() => {
-    boxesRef.current = boxes
-    totalRef.current = total
-  })
-
-  useEffect(() => {
-    x.set(timeToX(boxes, Math.min(useProject.getState().time, total)))
-  }, [boxes, total, x])
-
-  useEffect(
-    () =>
-      useProject.subscribe((state, prevState) => {
-        if (state.time === prevState.time) return
-        x.set(timeToX(boxesRef.current, Math.min(state.time, totalRef.current)))
-      }),
-    [x],
-  )
-
+export function Playhead({ ref }: { ref: Ref<HTMLSpanElement> }) {
   return (
-    <m.span className="track__playhead" style={{ left: x }} aria-hidden="true">
+    <span ref={ref} className="track__playhead" aria-hidden="true">
       <span className="track__knob" />
-    </m.span>
+    </span>
   )
 }

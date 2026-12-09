@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { animate, m, useDragControls, useMotionValue, useReducedMotion } from 'motion/react'
+import {
+  animate,
+  m,
+  useDragControls,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+} from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Clip.css'
 import { Close } from '../../app/icons.tsx'
@@ -18,6 +25,8 @@ export interface ClipProps {
   onSelect: () => void
   onRemove: () => void
   onSetOverride: (seconds: number | undefined) => void
+  /** Called whenever the live width moves, so the track overlay can follow it. */
+  onWidthChange: () => void
 }
 
 /** Figma: Track (10037:1222) clips. A thumbnail, a number badge, and an editable duration chip. */
@@ -30,6 +39,7 @@ export function Clip({
   onSelect,
   onRemove,
   onSetOverride,
+  onWidthChange,
 }: ClipProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
@@ -44,6 +54,7 @@ export function Clip({
   const reducedMotion = useReducedMotion()
   // Fixed at mount: only the entrance is staggered, never a later resize.
   const [enterDelay] = useState(() => staggerDelay(enterIndex))
+  useMotionValueEvent(width, 'change', onWidthChange)
 
   // Width springs to a new duration, except while the "Each image" slider is
   // being dragged (it must track the cursor 1:1) or under reduced motion —
@@ -79,6 +90,7 @@ export function Clip({
       // handling; clip__image is the focus target here, so opt the wrapper out.
       tabIndex={undefined}
       style={{ width }}
+      data-clip-id={slide.id}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { delay: enterDelay, duration: durations.base } }}
       exit={{ width: 0, opacity: 0, transition: { duration: durations.base } }}

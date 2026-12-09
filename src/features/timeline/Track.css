@@ -19,7 +19,8 @@
  * ---- Clips ----
  * Clips sit in flow: width + the 8px gap, cumulatively — the same math as
  * layoutClips, so the absolutely positioned ruler/trims/playhead above and
- * below still land on the clips' edges.
+ * below still land on the clips' edges. While widths spring, useLiveOverlay
+ * re-maps those overlay positions onto the clips' live edges.
  */
 
 .track__row {
