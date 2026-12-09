@@ -22,7 +22,6 @@
   position: absolute;
   inset: 0;
   background: var(--surface-on-inverse-dim);
-  transition: width var(--duration-fast) var(--ease-out);
 }
 
 .export > :not(.export__fill) {
