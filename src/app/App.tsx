@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react'
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'motion/react'
 import './App.css'
 import { TopBar } from './TopBar.tsx'
 import { useProject } from './store.ts'
@@ -43,7 +43,7 @@ export function App() {
             <Canvas />
             <Timeline />
           </main>
-          <DropOverlay active={dragging} />
+          <AnimatePresence>{dragging ? <DropOverlay /> : null}</AnimatePresence>
         </div>
       </LazyMotion>
     </MotionConfig>

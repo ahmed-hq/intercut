@@ -1,9 +1,11 @@
+import { m } from 'motion/react'
 import './Player.css'
 import { useProject } from '../../app/store.ts'
 import { clipIndexAt } from '../../lib/duration.ts'
 import { aspect } from '../../lib/ratio.ts'
 import { ACCEPTED_TYPES, useImport } from '../import/useImport.ts'
 import { Plus } from '../../app/icons.tsx'
+import { springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Player (10037:1161). The frame at the chosen ratio, showing
@@ -24,8 +26,10 @@ export function Player() {
   const current = index >= 0 ? slides[index] : undefined
 
   return (
-    <div
+    <m.div
       className="player"
+      layout
+      transition={springs.smooth}
       data-has-image={current ? '' : undefined}
       style={{ aspectRatio: aspect(ratio) }}
     >
@@ -57,6 +61,6 @@ export function Player() {
           </span>
         </>
       ) : null}
-    </div>
+    </m.div>
   )
 }

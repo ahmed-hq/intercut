@@ -1,3 +1,4 @@
+import { LazyMotion, domMax } from 'motion/react'
 import './Canvas.css'
 import { Dither } from './Dither.tsx'
 import { FormatRail } from '../format/FormatRail.tsx'
@@ -18,28 +19,30 @@ export function Canvas() {
   usePreloadImages()
 
   return (
-    <div className="canvas">
-      <div className="canvas__glow" aria-hidden="true">
-        <Dither
-          waveColor="#a3a3a3"
-          backgroundColor="#000000"
-          ditherMode="bayer"
-          colorNum={4}
-          pixelSize={2}
-          waveSpeed={0.05}
-          waveFrequency={3}
-          waveAmplitude={0.3}
-          mouseEffect="erase"
-          mouseRadius={0.25}
-          mouseStrength={0.35}
-        />
+    <LazyMotion features={domMax} strict>
+      <div className="canvas">
+        <div className="canvas__glow" aria-hidden="true">
+          <Dither
+            waveColor="#a3a3a3"
+            backgroundColor="#000000"
+            ditherMode="bayer"
+            colorNum={4}
+            pixelSize={2}
+            waveSpeed={0.05}
+            waveFrequency={3}
+            waveAmplitude={0.3}
+            mouseEffect="erase"
+            mouseRadius={0.25}
+            mouseStrength={0.35}
+          />
+        </div>
+        <section className="stage" aria-label="Preview">
+          <div className="stage__balance" aria-hidden="true" />
+          <Player />
+          <FormatRail />
+        </section>
+        <Transport />
       </div>
-      <section className="stage" aria-label="Preview">
-        <div className="stage__balance" aria-hidden="true" />
-        <Player />
-        <FormatRail />
-      </section>
-      <Transport />
-    </div>
+    </LazyMotion>
   )
 }
