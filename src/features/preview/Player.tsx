@@ -27,12 +27,17 @@ export function Player() {
       style={{ aspectRatio: aspect(ratio) }}
     >
       {current ? (
-        <img
-          className="player__image"
-          src={current.url}
-          alt=""
-          style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
-        />
+        <>
+          <img
+            className="player__image"
+            src={current.url}
+            alt=""
+            style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
+          />
+          <span className="player__counter tabular">
+            {index + 1} / {slides.length}
+          </span>
+        </>
       ) : (
         <p className="player__promise">Your photos never leave your device</p>
       )}
