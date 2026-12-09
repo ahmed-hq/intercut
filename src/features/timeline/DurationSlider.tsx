@@ -13,6 +13,7 @@ export const SLIDER_STEP = 0.1
 export function DurationSlider() {
   const defaultDuration = useProject((state) => state.defaultDuration)
   const setDefault = useProject((state) => state.setDefault)
+  const setScrubbingDefault = useProject((state) => state.setScrubbingDefault)
   return (
     <Slider
       label="Each image"
@@ -23,6 +24,7 @@ export function DurationSlider() {
       format={formatDuration}
       onChange={setDefault}
       ariaLabel="Seconds each image shows"
+      onScrubChange={setScrubbingDefault}
     />
   )
 }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import './ExportButton.css'
 import { Download } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { exportFileName } from '../../lib/exportPlan.ts'
+import { durations, ease, pressTap, springs } from '../../styles/motion.ts'
 import { ExportUnsupportedError } from './errors.ts'
 
 /**
@@ -19,9 +21,22 @@ export function ExportButton() {
   const notify = useProject((state) => state.notify)
   const [exporting, setExporting] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [saved, setSaved] = useState(false)
+  const progressX = useMotionValue(0)
+  const reducedMotion = useReducedMotion()
+  const width = useTransform(progressX, (v) => `${v}%`)
+
+  useEffect(() => {
+    if (reducedMotion) progressX.set(progress * 100)
+    else void animate(progressX, progress * 100, { duration: durations.base, ease })
+  }, [progress, reducedMotion, progressX])
 
   async function runExport() {
     if (exporting || slides.length === 0) return
+    // The fill still holds the last run's 100%. Snap it to empty (jump also
+    // stops any in-flight tween) so the effect's animate-to-0 below is a
+    // no-op, not a visible drain from full.
+    progressX.jump(0)
     setExporting(true)
     setProgress(0)
     try {
@@ -33,6 +48,8 @@ export function ExportButton() {
       a.download = exportFileName()
       a.click()
       URL.revokeObjectURL(url)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 1200)
     } catch (err) {
       if (err instanceof ExportUnsupportedError) {
         notify(err.message)
@@ -57,20 +74,53 @@ export function ExportButton() {
   }, [slides, defaultDuration, ratio, fit, exporting])
 
   return (
-    <button
+    <m.button
       type="button"
       className="export"
       disabled={exporting || slides.length === 0}
       onClick={() => void runExport()}
+      whileTap={pressTap}
+      transition={springs.press}
     >
-      {exporting ? (
-        <span className="export__fill" style={{ width: `${progress * 100}%` }} aria-hidden="true" />
-      ) : null}
+      {exporting ? <m.span className="export__fill" style={{ width }} aria-hidden="true" /> : null}
       <Download size={16} />
-      <span className="export__label">
-        {exporting ? `Exporting… ${Math.round(progress * 100)}%` : 'Export MP4'}
-      </span>
+      <AnimatePresence mode="wait">
+        {exporting ? (
+          <m.span
+            key="exporting"
+            className="export__label"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+          >
+            {`Exporting… ${Math.round(progress * 100)}%`}
+          </m.span>
+        ) : saved ? (
+          <m.span
+            key="saved"
+            className="export__label"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+          >
+            Saved
+          </m.span>
+        ) : (
+          <m.span
+            key="export-mp4"
+            className="export__label"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+          >
+            Export MP4
+          </m.span>
+        )}
+      </AnimatePresence>
       {exporting ? null : <kbd className="export__kbd">⌘E</kbd>}
-    </button>
+    </m.button>
   )
 }

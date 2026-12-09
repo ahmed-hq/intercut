@@ -29,6 +29,7 @@ describe('project store', () => {
       time: 0,
       playing: false,
       selectedId: null,
+      scrubbingDefault: false,
     })
   })
 
@@ -233,5 +234,13 @@ describe('project store', () => {
     vi.advanceTimersByTime(4000)
     expect(useProject.getState().notice).toBeNull()
     vi.useRealTimers()
+  })
+
+  it('tracks whether the default-duration slider is being scrubbed', () => {
+    expect(useProject.getState().scrubbingDefault).toBe(false)
+    useProject.getState().setScrubbingDefault(true)
+    expect(useProject.getState().scrubbingDefault).toBe(true)
+    useProject.getState().setScrubbingDefault(false)
+    expect(useProject.getState().scrubbingDefault).toBe(false)
   })
 })

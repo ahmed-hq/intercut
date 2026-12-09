@@ -1,7 +1,9 @@
+import { m } from 'motion/react'
 import './Transport.css'
 import { Next, PauseSolid, PlaySolid, Previous } from '../../app/icons.tsx'
 import { useProject } from '../../app/store.ts'
 import { formatDuration, formatTimecode, totalDuration } from '../../lib/duration.ts'
+import { pressTap, springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Transport (10037:1189). A prev/next pair in one pill, the play
@@ -21,35 +23,41 @@ export function Transport() {
   return (
     <div className="transport">
       <div className="transport__step">
-        <button
+        <m.button
           type="button"
           className="transport__button"
           aria-label="Previous slide"
           disabled={empty}
           onClick={() => step(-1)}
+          whileTap={pressTap}
+          transition={springs.press}
         >
           <Previous size={16} />
-        </button>
-        <button
+        </m.button>
+        <m.button
           type="button"
           className="transport__button"
           aria-label="Next slide"
           disabled={empty}
           onClick={() => step(1)}
+          whileTap={pressTap}
+          transition={springs.press}
         >
           <Next size={16} />
-        </button>
+        </m.button>
       </div>
 
-      <button
+      <m.button
         type="button"
         className="transport__play"
         aria-label={playing ? 'Pause' : 'Play'}
         disabled={empty}
         onClick={togglePlay}
+        whileTap={pressTap}
+        transition={springs.press}
       >
         {playing ? <PauseSolid size={16} /> : <PlaySolid size={16} />}
-      </button>
+      </m.button>
 
       <p className="transport__time tabular">
         <span>{formatTimecode(time)}</span>

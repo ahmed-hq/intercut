@@ -5,6 +5,9 @@
 }
 
 .rail {
+  /* A stacking context for the rings: z-index -1 puts them above the panel
+     but behind every tile's icon, including the tiles a ring slides past. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -15,15 +18,14 @@
 }
 
 .rail__tile {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--rail-tile-size);
   height: var(--rail-tile-size);
   border-radius: var(--radius-tile);
   color: var(--icon-idle);
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .rail__tile:hover {
@@ -31,8 +33,15 @@
 }
 
 .rail__tile[aria-checked='true'] {
-  background: var(--surface-raised);
   color: var(--icon-active);
+}
+
+.rail__ring {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-tile);
+  background: var(--surface-raised);
 }
 
 .rail__divider {

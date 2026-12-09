@@ -1,9 +1,11 @@
+import { m } from 'motion/react'
 import './Player.css'
 import { useProject } from '../../app/store.ts'
 import { clipIndexAt } from '../../lib/duration.ts'
 import { aspect } from '../../lib/ratio.ts'
 import { ACCEPTED_TYPES, useImport } from '../import/useImport.ts'
 import { Plus } from '../../app/icons.tsx'
+import { pressTap, springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Player (10037:1161). The frame at the chosen ratio, showing
@@ -24,17 +26,26 @@ export function Player() {
   const current = index >= 0 ? slides[index] : undefined
 
   return (
-    <div
+    <m.div
       className="player"
+      layout
+      transition={springs.smooth}
       data-has-image={current ? '' : undefined}
       style={{ aspectRatio: aspect(ratio) }}
     >
       {slides.length === 0 ? (
         <div className="player__empty">
-          <button type="button" className="player__empty-button" onClick={openPicker}>
+          <m.button
+            type="button"
+            className="player__empty-button"
+            onClick={openPicker}
+            layout="position"
+            whileTap={pressTap}
+            transition={{ ...springs.press, layout: springs.smooth }}
+          >
             <Plus size={14} />
             <span>Drop photos to start</span>
-          </button>
+          </m.button>
           <input
             ref={inputRef}
             type="file"
@@ -46,17 +57,25 @@ export function Player() {
         </div>
       ) : current ? (
         <>
-          <img
+          {/*
+           * layout="position" on the children: the frame's size morph is a
+           * scale transform, and these get Motion's scale correction instead of
+           * stretching with it. The photo takes its new size at once and is
+           * revealed by the morphing frame's clip.
+           */}
+          <m.img
             className="player__image"
             src={current.url}
             alt=""
+            layout="position"
+            transition={springs.smooth}
             style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
           />
-          <span className="player__counter tabular">
+          <m.span className="player__counter tabular" layout="position" transition={springs.smooth}>
             {index + 1} / {slides.length}
-          </span>
+          </m.span>
         </>
       ) : null}
-    </div>
+    </m.div>
   )
 }

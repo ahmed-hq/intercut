@@ -1,22 +1,15 @@
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type Modifier,
-} from '@dnd-kit/core'
-import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { useRef, useState } from 'react'
+import { AnimatePresence, LazyMotion } from 'motion/react'
+import { Reorder } from 'motion/react-m'
 import './Track.css'
 import { Clip } from './Clip.tsx'
+import { Playhead } from './Playhead.tsx'
 import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
-import { layoutClips, rulerMarks, timeToX, trackWidth, trimPositions } from '../../lib/track.ts'
-
-/** Keeps drag movement on the horizontal axis only. */
-const restrictToHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 })
+import { diffReorder, newcomerOrder } from '../../lib/reorder.ts'
+import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/track.ts'
+import { useLiveOverlay } from './useLiveOverlay.ts'
+import { loadDomMax } from '../../styles/motion.ts'
 
 /**
  * Figma: Track (10037:1222).
@@ -24,6 +17,10 @@ const restrictToHorizontal: Modifier = ({ transform }) => ({ ...transform, y: 0 
  * A second-ruler across the top, duration-sized clips beneath it, a trim
  * handle in each gap, and the playhead with its knob over everything.
  * Dragging the handles arrives in a later issue.
+ *
+ * The ruler, handles and playhead render at their settled positions in
+ * `data-x`; useLiveOverlay moves them onto the clips' live edges while clip
+ * widths are still springing.
  */
 export function Track() {
   const slides = useProject((state) => state.slides)
@@ -34,84 +31,94 @@ export function Track() {
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
-  const time = useProject((state) => state.time)
+  const innerRef = useRef<HTMLDivElement>(null)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    // Space only (not dnd-kit's default Space+Enter) for pickup/drop, so
-    // Enter stays free for a clip's own keyboard selection.
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
-    }),
-  )
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event
-    if (!over || active.id === over.id) return
-    const from = slides.findIndex((s) => s.id === active.id)
-    const to = slides.findIndex((s) => s.id === over.id)
-    if (from !== -1 && to !== -1) reorder(from, to)
+  // Which clips just arrived, numbered within their own batch, so the
+  // entrance stagger starts from zero for every import (derived state: React
+  // re-renders straight away with the update, before anything commits).
+  const [seen, setSeen] = useState(slides)
+  const [newcomers, setNewcomers] = useState(() => newcomerOrder([], slides.map((s) => s.id)))
+  if (seen !== slides) {
+    setSeen(slides)
+    setNewcomers(newcomerOrder(seen.map((s) => s.id), slides.map((s) => s.id)))
   }
-
-  if (slides.length === 0) return <div className="track" />
 
   const boxes = layoutClips(slides, defaultDuration)
   const total = totalDuration(slides, defaultDuration)
+  const { playheadRef, schedulePlace } = useLiveOverlay(
+    innerRef,
+    slides.map((slide) => slide.id),
+    boxes,
+    total,
+  )
+
+  if (slides.length === 0) return <div className="track" />
+
   const marks = rulerMarks(boxes, total)
   const trims = trimPositions(boxes)
-  const playheadX = timeToX(boxes, Math.min(time, total))
 
   return (
     <div className="track">
-      <div className="track__inner" style={{ width: `${trackWidth(boxes)}px` }}>
+      <div ref={innerRef} className="track__inner" style={{ width: `${trackWidth(boxes)}px` }}>
         {marks.map((mark) =>
           mark.label ? (
             <span
               key={mark.time}
               className="track__label tabular"
               data-first={mark.time === 0 ? '' : undefined}
-              style={{ left: `${mark.x}px` }}
+              data-x={mark.x}
             >
               {mark.label}
             </span>
           ) : (
-            <span key={mark.time} className="track__tick" style={{ left: `${mark.x}px` }} />
+            <span key={mark.time} className="track__tick" data-x={mark.x} />
           ),
         )}
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-          modifiers={[restrictToHorizontal]}
-        >
-          <SortableContext items={slides.map((s) => s.id)} strategy={horizontalListSortingStrategy}>
-            {slides.map((slide, index) => (
-              <Clip
-                key={slide.id}
-                slide={slide}
-                index={index}
-                box={boxes[index]!}
-                selected={slide.id === selectedId}
-                onSelect={() => {
-                  select(slide.id === selectedId ? null : slide.id)
-                  seek(boxes[index]!.start)
-                }}
-                onRemove={() => remove(slide.id)}
-                onSetOverride={(seconds) => setOverride(slide.id, seconds)}
-              />
-            ))}
-          </SortableContext>
-        </DndContext>
+        {/*
+         * The clips sit in flow inside the group (see .track__row). Reorder
+         * renders `m` components, so this narrower LazyMotion scope loads
+         * domMax (drag + layout) for just the reorder, lazily (loadDomMax).
+         */}
+        <LazyMotion features={loadDomMax} strict>
+          <Reorder.Group
+            as="div"
+            axis="x"
+            className="track__row"
+            values={slides}
+            onReorder={(next) => {
+              const move = diffReorder(slides, next)
+              if (move) reorder(move.from, move.to)
+            }}
+          >
+            {/* An exited clip's gap closes on unmount; re-place the overlay then. */}
+            <AnimatePresence onExitComplete={schedulePlace}>
+              {slides.map((slide, index) => (
+                <Clip
+                  key={slide.id}
+                  slide={slide}
+                  index={index}
+                  enterIndex={newcomers.get(slide.id) ?? 0}
+                  box={boxes[index]!}
+                  selected={slide.id === selectedId}
+                  onSelect={() => {
+                    select(slide.id === selectedId ? null : slide.id)
+                    seek(boxes[index]!.start)
+                  }}
+                  onRemove={() => remove(slide.id)}
+                  onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+                  onWidthChange={schedulePlace}
+                />
+              ))}
+            </AnimatePresence>
+          </Reorder.Group>
+        </LazyMotion>
 
         {trims.map((x, index) => (
-          <span key={index} className="track__trim" style={{ left: `${x}px` }} aria-hidden="true" />
+          <span key={index} className="track__trim" data-x={x} aria-hidden="true" />
         ))}
 
-        <span className="track__playhead" style={{ left: `${playheadX}px` }} aria-hidden="true">
-          <span className="track__knob" />
-        </span>
+        <Playhead ref={playheadRef} />
       </div>
     </div>
   )

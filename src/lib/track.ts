@@ -109,6 +109,41 @@ export function trimPositions(boxes: readonly ClipBox[]): number[] {
   return boxes.slice(0, -1).map((box) => box.x + box.width + CLIP_GAP / 2)
 }
 
+/** Where a clip is actually drawn right now, which may be mid-animation. */
+export interface LiveBox {
+  readonly x: number
+  readonly width: number
+}
+
+/**
+ * Map a resting track x (from timeToX, rulerMarks or trimPositions) into the
+ * live layout, while clip widths are still springing toward `boxes`.
+ *
+ * An x inside clip i keeps its fraction of that clip; an x in the gap after
+ * it keeps its offset from the clip's trailing edge. So a mark stays on the
+ * cut it labels while the clips move, and once every live box equals its
+ * resting box this is the identity — the settled geometry is untouched.
+ *
+ * `live` is parallel to `boxes`; a missing entry falls back to the resting box.
+ */
+export function toLiveX(
+  boxes: readonly ClipBox[],
+  live: ReadonlyArray<LiveBox | undefined>,
+  restX: number,
+): number {
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i]!
+    const now = live[i] ?? box
+    const end = box.x + box.width
+    if (restX <= end) {
+      return now.x + (Math.max(0, restX - box.x) * now.width) / box.width
+    }
+    const next = boxes[i + 1]
+    if (!next || restX < next.x) return now.x + now.width + (restX - end)
+  }
+  return restX
+}
+
 function round(n: number): number {
   return Math.round(n * 1e6) / 1e6
 }
