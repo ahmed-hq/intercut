@@ -22,7 +22,10 @@ export function FormatRail() {
   const [hovered, setHovered] = useState<Ratio | null>(null)
 
   return (
-    <div className="rail-wrap">
+    // layout="position": the rail sits in flow beside the player, so a ratio
+    // change moves it. Gliding on the player's own spring keeps it attached to
+    // the player's animating edge instead of jumping ahead to its final spot.
+    <m.div className="rail-wrap" layout="position" transition={springs.smooth}>
       <div className="rail" role="radiogroup" aria-label="Aspect ratio">
         {RATIOS.map((value) => (
           <m.button
@@ -96,6 +99,6 @@ export function FormatRail() {
           </m.div>
         ) : null}
       </AnimatePresence>
-    </div>
+    </m.div>
   )
 }
