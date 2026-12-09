@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffReorder, reorder } from './reorder.ts'
+import { diffReorder, newcomerOrder, reorder } from './reorder.ts'
 
 describe('reorder', () => {
   const items = ['a', 'b', 'c', 'd']
@@ -72,5 +72,29 @@ describe('diffReorder', () => {
   it('handles empty and single-item arrays without crashing', () => {
     expect(diffReorder([], [])).toBeNull()
     expect(diffReorder(['a'], ['a'])).toBeNull()
+  })
+})
+
+describe('newcomerOrder', () => {
+  it('numbers only the ids that just appeared, from zero', () => {
+    const before = Array.from({ length: 20 }, (_, i) => `c${i}`)
+    expect([...newcomerOrder(before, [...before, 'n0'])]).toEqual([['n0', 0]])
+    expect([...newcomerOrder(before, [...before, 'n0', 'n1'])]).toEqual([
+      ['n0', 0],
+      ['n1', 1],
+    ])
+  })
+
+  it('treats every clip of a first import as new', () => {
+    expect([...newcomerOrder([], ['a', 'b', 'c'])]).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ])
+  })
+
+  it('is empty for a reorder or a removal', () => {
+    expect(newcomerOrder(['a', 'b', 'c'], ['c', 'a', 'b']).size).toBe(0)
+    expect(newcomerOrder(['a', 'b', 'c'], ['a', 'c']).size).toBe(0)
   })
 })

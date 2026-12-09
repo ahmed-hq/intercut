@@ -47,3 +47,19 @@ export function diffReorder<T>(previous: readonly T[], next: readonly T[]): { fr
 
   return move
 }
+
+/**
+ * Each id in `next` that wasn't in `previous`, mapped to its position among
+ * just those newcomers. Entrance staggers key off this, not the absolute
+ * index, so appending one photo to a long track enters at once instead of
+ * waiting out the delay a from-scratch import would give its last clip.
+ */
+export function newcomerOrder(
+  previous: readonly string[],
+  next: readonly string[],
+): Map<string, number> {
+  const before = new Set(previous)
+  const order = new Map<string, number>()
+  for (const id of next) if (!before.has(id)) order.set(id, order.size)
+  return order
+}

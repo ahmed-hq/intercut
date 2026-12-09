@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatePresence, LazyMotion, domMax } from 'motion/react'
 import { Reorder } from 'motion/react-m'
 import './Track.css'
@@ -5,7 +6,7 @@ import { Clip } from './Clip.tsx'
 import { Playhead } from './Playhead.tsx'
 import { useProject } from '../../app/store.ts'
 import { totalDuration } from '../../lib/duration.ts'
-import { diffReorder } from '../../lib/reorder.ts'
+import { diffReorder, newcomerOrder } from '../../lib/reorder.ts'
 import { layoutClips, rulerMarks, trackWidth, trimPositions } from '../../lib/track.ts'
 
 /**
@@ -24,6 +25,16 @@ export function Track() {
   const remove = useProject((state) => state.remove)
   const setOverride = useProject((state) => state.setOverride)
   const reorder = useProject((state) => state.reorder)
+
+  // Which clips just arrived, numbered within their own batch, so the
+  // entrance stagger starts from zero for every import (derived state: React
+  // re-renders straight away with the update, before anything commits).
+  const [seen, setSeen] = useState(slides)
+  const [newcomers, setNewcomers] = useState(() => newcomerOrder([], slides.map((s) => s.id)))
+  if (seen !== slides) {
+    setSeen(slides)
+    setNewcomers(newcomerOrder(seen.map((s) => s.id), slides.map((s) => s.id)))
+  }
 
   if (slides.length === 0) return <div className="track" />
 
@@ -72,6 +83,7 @@ export function Track() {
                   key={slide.id}
                   slide={slide}
                   index={index}
+                  enterIndex={newcomers.get(slide.id) ?? 0}
                   box={boxes[index]!}
                   selected={slide.id === selectedId}
                   onSelect={() => {

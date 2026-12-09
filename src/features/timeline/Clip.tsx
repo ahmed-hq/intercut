@@ -11,6 +11,8 @@ import { durations, pressTap, springs, staggerDelay } from '../../styles/motion.
 export interface ClipProps {
   slide: Slide
   index: number
+  /** Position among the clips that arrived in the same batch; drives the entrance stagger. */
+  enterIndex: number
   box: ClipBox
   selected: boolean
   onSelect: () => void
@@ -22,6 +24,7 @@ export interface ClipProps {
 export function Clip({
   slide,
   index,
+  enterIndex,
   box,
   selected,
   onSelect,
@@ -39,15 +42,21 @@ export function Clip({
   // giving a fresh clip its grow-in for free — no second animate() call.
   const width = useMotionValue(0)
   const reducedMotion = useReducedMotion()
+  // Fixed at mount: only the entrance is staggered, never a later resize.
+  const [enterDelay] = useState(() => staggerDelay(enterIndex))
 
   // Width springs to a new duration, except while the "Each image" slider is
   // being dragged (it must track the cursor 1:1) or under reduced motion —
   // an imperative animate() on a bare MotionValue doesn't get MotionConfig's
-  // reducedMotion handling for free.
+  // reducedMotion handling for free. A width still at 0 hasn't entered yet,
+  // so it waits out the same stagger delay as the opacity fade-in.
   useEffect(() => {
     if (scrubbingDefault || reducedMotion) width.set(box.width)
-    else void animate(width, box.width, springs.smooth)
-  }, [box.width, scrubbingDefault, reducedMotion, width])
+    else {
+      const delay = width.get() === 0 ? enterDelay : 0
+      void animate(width, box.width, { ...springs.smooth, delay })
+    }
+  }, [box.width, scrubbingDefault, reducedMotion, width, enterDelay])
 
   function startEditing() {
     setText(box.duration.toFixed(1))
@@ -71,7 +80,7 @@ export function Clip({
       tabIndex={undefined}
       style={{ width }}
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1, transition: { delay: staggerDelay(index), duration: durations.base } }}
+      animate={{ opacity: 1, transition: { delay: enterDelay, duration: durations.base } }}
       exit={{ width: 0, opacity: 0, transition: { duration: durations.base } }}
       whileDrag={{ scale: 1.03 }}
       transition={springs.snappy}
