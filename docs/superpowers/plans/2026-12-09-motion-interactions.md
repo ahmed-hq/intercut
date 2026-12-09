@@ -106,7 +106,7 @@ export function staggerDelay(index: number): number {
 }
 ```
 
-(`springs`'s type is whatever `motion/react`'s `Transition` needs — install Motion first if the type import is wanted here; a plain `as const` object is enough for this test since it only reads `.stiffness`/`.damping`/`.mass`.)
+(Motion is not installed yet at this point in the task — Step 5 installs it — so `motion.ts` must not import anything from `"motion/react"` here. A plain `as const` object literal is enough: it satisfies this test, and it structurally matches Motion's `Transition` type closely enough that later tasks passing `springs.smooth` etc. as a `transition` prop to an `m` component will typecheck without `motion.ts` itself needing a Motion import.)
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -793,7 +793,7 @@ git commit -m "feat: add a shared press-scale to every pressable element"
 
 - [ ] **Step 1: Animate the progress fill, respecting reduced motion**
 
-Import `m, useMotionValue, animate, useReducedMotion` from `"motion/react"` and `durations, ease` from `"../../styles/motion.ts"`. Add:
+Import `m, useMotionValue, useTransform, animate, useReducedMotion` from `"motion/react"` and `durations, ease` from `"../../styles/motion.ts"`. Add:
 
 ```tsx
 const progressX = useMotionValue(0)
