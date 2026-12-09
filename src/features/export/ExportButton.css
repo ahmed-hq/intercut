@@ -1,4 +1,5 @@
 .export {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9,11 +10,23 @@
   background: var(--surface-inverse);
   color: var(--text-inverse);
   font-weight: var(--font-weight-medium);
+  overflow: hidden;
   transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .export:disabled {
   opacity: 0.4;
+}
+
+.export__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-on-inverse-dim);
+  transition: width var(--duration-fast) var(--ease-out);
+}
+
+.export > :not(.export__fill) {
+  position: relative;
 }
 
 .export__label {
