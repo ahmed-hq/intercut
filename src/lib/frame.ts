@@ -1,8 +1,9 @@
 /**
  * Crop maths for drawing an image into an output frame. Fill = cover (crop,
  * centered). Fit = contain (letterbox, centered). Canvas-agnostic: callers
- * draw `source` (image pixel space) onto `dest` (output pixel space) — the
- * preview and the export encoder both call this same function.
+ * draw `source` (image pixel space) onto `dest` (output pixel space). The
+ * export encoder draws with this directly; the preview uses CSS
+ * `object-fit: cover`/`contain`, which is the same formula.
  */
 
 import type { Fit } from './ratio.ts'
@@ -19,11 +20,7 @@ export interface Size {
   height: number
 }
 
-export function frameRects(
-  image: Size,
-  output: Size,
-  fit: Fit,
-): { source: Rect; dest: Rect } {
+export function frameRects(image: Size, output: Size, fit: Fit): { source: Rect; dest: Rect } {
   if (fit === 'fill') {
     const { width, height } = fitAspectInside(output.width / output.height, image)
     return {

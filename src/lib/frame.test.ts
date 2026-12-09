@@ -93,6 +93,11 @@ describe('frameRects fit (contain)', () => {
 
   it('fills edge-to-edge when the image aspect already matches the output', () => {
     const { dest } = frameRects(SQUARE, frameSize('1:1'), 'fit')
-    expect(dest).toEqual({ x: 0, y: 0, width: frameSize('1:1').width, height: frameSize('1:1').height })
+    expect(dest).toEqual({
+      x: 0,
+      y: 0,
+      width: frameSize('1:1').width,
+      height: frameSize('1:1').height,
+    })
   })
 })
