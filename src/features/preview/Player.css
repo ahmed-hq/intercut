@@ -23,10 +23,23 @@
   min-height: 0;
 }
 
-.player__promise {
-  padding: 16px;
-  color: rgb(245 245 245 / 0.32);
+.player__empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.player__empty-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-muted);
   font-size: var(--text-size-sm);
   line-height: var(--line-height-sm);
-  text-align: center;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.player__empty-button:hover {
+  color: var(--text-secondary);
 }

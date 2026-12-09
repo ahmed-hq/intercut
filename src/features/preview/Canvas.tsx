@@ -1,5 +1,5 @@
 import './Canvas.css'
-import glow from '../../assets/canvas-glow.png'
+import { Dither } from './Dither.tsx'
 import { FormatRail } from '../format/FormatRail.tsx'
 import { Player } from './Player.tsx'
 import { Transport } from './Transport.tsx'
@@ -15,7 +15,19 @@ export function Canvas() {
   return (
     <div className="canvas">
       <div className="canvas__glow" aria-hidden="true">
-        <img src={glow} alt="" />
+        <Dither
+          waveColor="#a3a3a3"
+          backgroundColor="#000000"
+          ditherMode="bayer"
+          colorNum={4}
+          pixelSize={2}
+          waveSpeed={0.05}
+          waveFrequency={3}
+          waveAmplitude={0.3}
+          mouseEffect="erase"
+          mouseRadius={0.25}
+          mouseStrength={0.35}
+        />
       </div>
       <section className="stage" aria-label="Preview">
         <div className="stage__balance" aria-hidden="true" />

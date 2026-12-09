@@ -1,0 +1,15 @@
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.72);
+  pointer-events: none;
+}
+
+.drop-overlay__label {
+  color: var(--text-secondary);
+  font-size: var(--text-size-md);
+  line-height: var(--line-height-md);
+}

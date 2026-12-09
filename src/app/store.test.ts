@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useProject } from './store.ts'
 import { DEFAULT_DURATION } from '../lib/duration.ts'
+import { __resetDecodeLimitForTests } from '../lib/decodeLimit.ts'
 
 /** A stand-in for a dropped image. No DOM needed. */
 const fakeFile = (name: string) => ({ name, type: 'image/jpeg' }) as unknown as File
@@ -12,6 +13,10 @@ describe('project store', () => {
 
   beforeEach(() => {
     revokeObjectURL = vi.fn()
+    // add() fires thumbnail generation without awaiting it, so a prior
+    // test's in-flight decode can otherwise still occupy the shared
+    // concurrency limiter's queue when the next test starts.
+    __resetDecodeLimitForTests()
     vi.stubGlobal('URL', {
       createObjectURL: (file: File) => `blob:${file.name}`,
       revokeObjectURL,
@@ -126,5 +131,64 @@ describe('project store', () => {
     useProject.getState().setFit('fit')
     expect(useProject.getState().ratio).toBe('16:9')
     expect(useProject.getState().fit).toBe('fit')
+  })
+
+  it('adds a slide with no thumbnail yet', () => {
+    useProject.getState().add([fakeFile('a.jpg')])
+    expect(useProject.getState().slides[0]!.thumb).toBeUndefined()
+  })
+
+  it('revokes a thumbnail url on remove, if one was set', () => {
+    useProject.getState().add([fakeFile('a.jpg')])
+    const [slide] = useProject.getState().slides
+    useProject.setState({
+      slides: useProject.getState().slides.map((s) => (s.id === slide!.id ? { ...s, thumb: 'blob:thumb-1' } : s)),
+    })
+    useProject.getState().remove(slide!.id)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:thumb-1')
+  })
+
+  it('revokes an in-flight thumbnail instead of resurrecting a slide removed before it resolved', async () => {
+    let resolveBitmap!: (bitmap: { width: number; height: number; close: () => void }) => void
+    vi.stubGlobal('createImageBitmap', () => new Promise((resolve) => { resolveBitmap = resolve }))
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        width: number
+        height: number
+        constructor(width: number, height: number) {
+          this.width = width
+          this.height = height
+        }
+        getContext() {
+          return { drawImage: () => {} }
+        }
+        convertToBlob() {
+          return Promise.resolve(new Blob())
+        }
+      },
+    )
+    vi.stubGlobal('URL', {
+      createObjectURL: (input: unknown) => (input instanceof Blob ? 'blob:thumb-pending' : `blob:${(input as File).name}`),
+      revokeObjectURL,
+    })
+
+    useProject.getState().add([fakeFile('a.jpg')])
+    const [slide] = useProject.getState().slides
+    useProject.getState().remove(slide!.id)
+
+    resolveBitmap({ width: 100, height: 100, close: () => {} })
+
+    await vi.waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:thumb-pending'))
+    expect(useProject.getState().slides).toEqual([])
+  })
+
+  it('notify sets the notice and clears it after a delay', () => {
+    vi.useFakeTimers()
+    useProject.getState().notify('2 files skipped')
+    expect(useProject.getState().notice).toBe('2 files skipped')
+    vi.advanceTimersByTime(4000)
+    expect(useProject.getState().notice).toBeNull()
+    vi.useRealTimers()
   })
 })

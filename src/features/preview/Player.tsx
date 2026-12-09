@@ -2,6 +2,8 @@ import './Player.css'
 import { useProject } from '../../app/store.ts'
 import { clipIndexAt } from '../../lib/duration.ts'
 import { aspect } from '../../lib/ratio.ts'
+import { ACCEPTED_TYPES, useImport } from '../import/useImport.ts'
+import { Plus } from '../../app/icons.tsx'
 
 /**
  * Figma: Player (10037:1161). The frame at the chosen ratio, showing
@@ -16,6 +18,7 @@ export function Player() {
   const ratio = useProject((state) => state.ratio)
   const fit = useProject((state) => state.fit)
   const time = useProject((state) => state.time)
+  const { inputRef, openPicker, onInputChange } = useImport()
 
   const index = clipIndexAt(slides, defaultDuration, time)
   const current = index >= 0 ? slides[index] : undefined
@@ -26,16 +29,29 @@ export function Player() {
       data-has-image={current ? '' : undefined}
       style={{ aspectRatio: aspect(ratio) }}
     >
-      {current ? (
+      {slides.length === 0 ? (
+        <div className="player__empty">
+          <button type="button" className="player__empty-button" onClick={openPicker}>
+            <Plus size={14} />
+            <span>Drop photos to start</span>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPTED_TYPES}
+            multiple
+            hidden
+            onChange={onInputChange}
+          />
+        </div>
+      ) : current ? (
         <img
           className="player__image"
           src={current.url}
           alt=""
           style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
         />
-      ) : (
-        <p className="player__promise">Your photos never leave your device</p>
-      )}
+      ) : null}
     </div>
   )
 }

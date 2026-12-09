@@ -9,6 +9,7 @@ export function TimelineHeader() {
   const slides = useProject((state) => state.slides)
   const defaultDuration = useProject((state) => state.defaultDuration)
   const clearOverrides = useProject((state) => state.clearOverrides)
+  const notice = useProject((state) => state.notice)
   const customCount = slides.filter((slide) => slide.override !== undefined).length
 
   return (
@@ -31,6 +32,7 @@ export function TimelineHeader() {
             </button>
           </div>
         ) : null}
+        {notice ? <span className="tl-header__notice">{notice}</span> : null}
         <DurationSlider />
         <AddButton />
       </div>
