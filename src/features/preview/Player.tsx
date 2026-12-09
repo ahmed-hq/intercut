@@ -21,7 +21,11 @@ export function Player() {
   const current = index >= 0 ? slides[index] : undefined
 
   return (
-    <div className="player" style={{ aspectRatio: aspect(ratio) }}>
+    <div
+      className="player"
+      data-has-image={current ? '' : undefined}
+      style={{ aspectRatio: aspect(ratio) }}
+    >
       {current ? (
         <img
           className="player__image"
