@@ -5,6 +5,9 @@
 }
 
 .rail {
+  /* A stacking context for the rings: z-index -1 puts them above the panel
+     but behind every tile's icon, including the tiles a ring slides past. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -36,7 +39,7 @@
 .rail__ring {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   border-radius: var(--radius-tile);
   background: var(--surface-raised);
 }
