@@ -24,7 +24,11 @@ export function Player() {
   const current = index >= 0 ? slides[index] : undefined
 
   return (
-    <div className="player" style={{ aspectRatio: aspect(ratio) }}>
+    <div
+      className="player"
+      data-has-image={current ? '' : undefined}
+      style={{ aspectRatio: aspect(ratio) }}
+    >
       {slides.length === 0 ? (
         <div className="player__empty">
           <button type="button" className="player__empty-button" onClick={openPicker}>
