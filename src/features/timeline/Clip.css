@@ -1,5 +1,8 @@
 .clip {
-  /* Positioned by .track__row's flex flow; width comes from a motion value. */
+  /* Positioned by .track__row's flex flow; width comes from a motion value.
+     position: relative keeps .clip as the positioning reference for
+     .clip__remove (absolute) without affecting the flex layout itself. */
+  position: relative;
   flex: none;
   height: var(--clip-height);
   padding: 4px;
