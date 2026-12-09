@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { AnimatePresence, m } from 'motion/react'
 import './Slider.css'
+import { durations, springs } from '../../styles/motion.ts'
 
 /**
  * Figma: Slider v4 (Shots) (10031:987). A filled well with the label on the
@@ -36,6 +38,12 @@ export function Slider({
 }: SliderProps) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
+  const [active, setActive] = useState(false)
+  // The input now exits via AnimatePresence instead of unmounting in the
+  // same tick, so the browser's forced blur on removal lands later, as a
+  // normal blur React does deliver — which would otherwise re-run commit()
+  // with stale text after Enter/Escape already resolved it. Guards that.
+  const settledRef = useRef(false)
 
   const fraction = (value - min) / (max - min)
   const fill = Math.min(Math.max(0, fraction), 1) * WIDTH
@@ -50,9 +58,12 @@ export function Slider({
     // strict numeric parse below.
     setText(String(value))
     setEditing(true)
+    settledRef.current = false
   }
 
   function commit() {
+    if (settledRef.current) return
+    settledRef.current = true
     const trimmed = text.trim()
     const parsed = Number(trimmed)
     if (trimmed !== '' && Number.isFinite(parsed)) {
@@ -61,29 +72,60 @@ export function Slider({
     setEditing(false)
   }
 
+  function cancel() {
+    settledRef.current = true
+    setEditing(false)
+  }
+
   return (
-    <div className="slider">
+    <div
+      className="slider"
+      onMouseEnter={() => setActive(true)}
+      onMouseLeave={() => setActive(false)}
+    >
       <div className="slider__fill" style={{ width: `${fill}px` }} aria-hidden="true" />
-      <div className="slider__thumb" style={{ left: `${thumbLeft}px` }} aria-hidden="true" />
+      <m.div
+        className="slider__thumb"
+        style={{ left: `${thumbLeft}px` }}
+        aria-hidden="true"
+        animate={{ scale: active ? 1.3 : 1 }}
+        transition={springs.gentle}
+      />
       <span className="slider__label">{label}</span>
-      {editing ? (
-        <input
-          className="slider__value-input tabular"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') commit()
-            else if (event.key === 'Escape') setEditing(false)
-          }}
-          autoFocus
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      ) : (
-        <button type="button" className="slider__value tabular" onClick={startEditing}>
-          {format(value)}
-        </button>
-      )}
+      <AnimatePresence mode="wait">
+        {editing ? (
+          <m.input
+            key="input"
+            className="slider__value-input tabular"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') commit()
+              else if (event.key === 'Escape') cancel()
+            }}
+            autoFocus
+            onFocus={(event) => event.currentTarget.select()}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+          />
+        ) : (
+          <m.button
+            key="value"
+            type="button"
+            className="slider__value tabular"
+            onClick={startEditing}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: durations.fast }}
+          >
+            {format(value)}
+          </m.button>
+        )}
+      </AnimatePresence>
       <input
         className="slider__input"
         type="range"
@@ -93,8 +135,14 @@ export function Slider({
         value={value}
         aria-label={ariaLabel}
         onChange={(event) => onChange(event.target.valueAsNumber)}
-        onPointerDown={() => onScrubChange?.(true)}
-        onPointerUp={() => onScrubChange?.(false)}
+        onPointerDown={() => {
+          setActive(true)
+          onScrubChange?.(true)
+        }}
+        onPointerUp={() => {
+          setActive(false)
+          onScrubChange?.(false)
+        }}
         onPointerLeave={() => onScrubChange?.(false)}
         onBlur={() => onScrubChange?.(false)}
       />
