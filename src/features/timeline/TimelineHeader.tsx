@@ -18,10 +18,16 @@ export function TimelineHeader() {
     <header className="tl-header">
       <div className="tl-header__info">
         <h2 className="tl-header__title">Timeline</h2>
-        <span className="tl-header__count tabular">{slides.length}</span>
-        <span className="tl-header__total tabular">
-          {formatDuration(totalDuration(slides, defaultDuration))}
-        </span>
+        {/* Nothing to count yet — the badge and total only mean something
+            once there's a first clip. */}
+        {slides.length > 0 ? (
+          <>
+            <span className="tl-header__count tabular">{slides.length}</span>
+            <span className="tl-header__total tabular">
+              {formatDuration(totalDuration(slides, defaultDuration))}
+            </span>
+          </>
+        ) : null}
       </div>
 
       <div className="tl-header__timing">
