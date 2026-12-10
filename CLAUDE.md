@@ -139,8 +139,8 @@ as `window.__store` for console and screenshot driving.
 
 ## Not built yet
 
-Playback loop (`playing` toggles but nothing advances `time`), drag-to-reorder,
-trim-handle dragging, and the encoder. Their UI is in place and wired to the store.
+Trim-handle dragging. Its UI is in place (the handles render in the track's gaps)
+but isn't wired to resize a clip yet.
 
 ## Commands
 
@@ -151,6 +151,14 @@ npm run lint       # ESLint
 npm run typecheck  # tsc, no emit
 npm test           # Vitest (run once)
 npm run format     # Prettier
+npm run deploy     # build, then wrangler deploy -> Cloudflare Workers
 ```
 
-Run `lint`, `typecheck`, `test` and `build` before claiming work is done. Do not deploy.
+Run `lint`, `typecheck`, `test` and `build` before claiming work is done.
+
+**Deploying is Ahmed's call — never run `npm run deploy` unless he asks for it.**
+It ships to production at **https://intercut.intercut.workers.dev** and needs
+`npx wrangler login` first. Static assets only; there is no Worker script, so a
+deploy is just a new copy of `dist/`. The app sets no custom response headers and
+needs none: WebCodecs only wants a secure context, which the `workers.dev`
+hostname gives. Don't add COOP/COEP — nothing here uses `SharedArrayBuffer`.
