@@ -139,8 +139,8 @@ as `window.__store` for console and screenshot driving.
 
 ## Not built yet
 
-Playback loop (`playing` toggles but nothing advances `time`), drag-to-reorder,
-trim-handle dragging, and the encoder. Their UI is in place and wired to the store.
+Trim-handle dragging. Its UI is in place (the handles render in the track's gaps)
+but isn't wired to resize a clip yet.
 
 ## Commands
 
