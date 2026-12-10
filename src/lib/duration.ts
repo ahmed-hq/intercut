@@ -43,6 +43,17 @@ export function framesFor(seconds: number): number {
 }
 
 /**
+ * Snap an arbitrary point in time — a scrub position, not a clip's own
+ * duration — to the nearest whole frame. Unlike roundToFrames this never
+ * clamps to MAX_DURATION: a playhead position can run well past a single
+ * clip's 10s cap once there are enough clips on the track.
+ */
+export function snapToFrame(seconds: number): number {
+  if (!Number.isFinite(seconds)) return 0
+  return Math.max(0, Math.round(seconds * EXPORT_FPS) / EXPORT_FPS)
+}
+
+/**
  * A clip's effective duration: its override if it has one, else the global
  * default. Always frame-aligned.
  */

@@ -33,5 +33,40 @@
 }
 
 .topbar__project {
+  padding: 1px 6px;
+  margin: 0 -6px;
+  border-radius: var(--radius-chip);
   color: var(--text-secondary);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.topbar__project:hover {
+  background: var(--surface-raised);
+}
+
+/* Auto-width input: the hidden ::after mirrors the typed value, in the same
+   grid cell as the input, so the input's `width: 100%` tracks its content. */
+.topbar__title-sizer {
+  display: inline-grid;
+  align-items: center;
+}
+
+.topbar__title-sizer::after {
+  content: attr(data-value);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+  padding: 1px 6px;
+}
+
+.topbar__title-input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 1ch;
+  padding: 1px 6px;
+  margin: 0 -6px;
+  border-radius: var(--radius-chip);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  cursor: text;
 }

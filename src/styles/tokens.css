@@ -110,6 +110,21 @@ body,
 html {
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+  /* Feels like a native app, not a web page: nothing highlights on a stray
+     click-drag or double/triple-click. Re-enabled below for inputs and
+     editable text. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 body {
@@ -151,6 +166,10 @@ canvas,
 video {
   display: block;
   max-width: 100%;
+}
+
+img {
+  -webkit-user-drag: none;
 }
 
 ul,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffReorder, newcomerOrder, reorder } from './reorder.ts'
+import { newcomerOrder, reorder, targetIndex } from './reorder.ts'
 
 describe('reorder', () => {
   const items = ['a', 'b', 'c', 'd']
@@ -25,53 +25,62 @@ describe('reorder', () => {
   })
 })
 
-describe('diffReorder', () => {
-  const items = ['a', 'b', 'c', 'd']
+describe('targetIndex', () => {
+  // Four equal-width (100px) boxes at x = 0, 100, 200, 300.
+  const even = [
+    { x: 0, width: 100 },
+    { x: 100, width: 100 },
+    { x: 200, width: 100 },
+    { x: 300, width: 100 },
+  ]
 
-  it('recovers a forward move', () => {
-    expect(diffReorder(items, ['b', 'c', 'a', 'd'])).toEqual({ from: 0, to: 2 })
+  it('stays put when the pointer is still over its own slot', () => {
+    expect(targetIndex(even, 1, 150)).toBe(1)
   })
 
-  it('recovers a backward move', () => {
-    expect(diffReorder(items, ['a', 'd', 'b', 'c'])).toEqual({ from: 3, to: 1 })
+  it('moves forward once the pointer passes a later neighbor\'s midpoint', () => {
+    // Dragging box 0; box 1's midpoint is 150, box 2's is 250.
+    expect(targetIndex(even, 0, 10)).toBe(0)
+    expect(targetIndex(even, 0, 160)).toBe(1)
+    expect(targetIndex(even, 0, 260)).toBe(2)
+    expect(targetIndex(even, 0, 999)).toBe(3)
   })
 
-  it('recovers an adjacent swap either direction', () => {
-    expect(diffReorder(items, ['b', 'a', 'c', 'd'])).toEqual({ from: 1, to: 0 })
+  it('moves backward once the pointer passes an earlier neighbor\'s midpoint', () => {
+    // Dragging box 3; box 2's midpoint is 250, box 1's is 150.
+    expect(targetIndex(even, 3, 340)).toBe(3)
+    expect(targetIndex(even, 3, 240)).toBe(2)
+    expect(targetIndex(even, 3, 140)).toBe(1)
+    expect(targetIndex(even, 3, -999)).toBe(0)
   })
 
-  it('returns null for no change', () => {
-    expect(diffReorder(items, items)).toBeNull()
-    expect(diffReorder(items, [...items])).toBeNull()
+  it('accounts for neighbors of different widths, not a fixed step', () => {
+    // Widths 50, 100, 200, 80 at x = 0, 50, 150, 350 (mids: 25, 100, 250, 390).
+    const uneven = [
+      { x: 0, width: 50 },
+      { x: 50, width: 100 },
+      { x: 150, width: 200 },
+      { x: 350, width: 80 },
+    ]
+    // Dragging box 2 (the 200px-wide one) toward the very start.
+    expect(targetIndex(uneven, 2, 10)).toBe(0)
+    // Past box 0's midpoint (25) and box 1's (100), but short of box 3's (390).
+    expect(targetIndex(uneven, 2, 120)).toBe(2)
+    // Past every other midpoint.
+    expect(targetIndex(uneven, 2, 500)).toBe(3)
   })
 
-  it('returns null for mismatched lengths', () => {
-    expect(diffReorder(items, ['a', 'b', 'c'])).toBeNull()
+  it('clamps to a valid index for an out-of-range pointer', () => {
+    expect(targetIndex(even, 1, -1000)).toBe(0)
+    expect(targetIndex(even, 1, 1000)).toBe(3)
   })
 
-  it('returns null for a permutation that is not a single move', () => {
-    expect(diffReorder(items, ['d', 'c', 'b', 'a'])).toBeNull()
+  it('returns 0 for an empty layout', () => {
+    expect(targetIndex([], 0, 42)).toBe(0)
   })
 
-  it('converges to the right order across a sequence of live drag updates', () => {
-    // Simulates Reorder.Group firing onReorder repeatedly during one drag,
-    // each call a fresh intermediate array (as Motion's live reordering does).
-    let current = items
-    for (const next of [
-      ['b', 'a', 'c', 'd'],
-      ['b', 'c', 'a', 'd'],
-      ['b', 'c', 'd', 'a'],
-    ]) {
-      const move = diffReorder(current, next)
-      expect(move).not.toBeNull()
-      current = reorder(current, move!.from, move!.to)
-    }
-    expect(current).toEqual(['b', 'c', 'd', 'a'])
-  })
-
-  it('handles empty and single-item arrays without crashing', () => {
-    expect(diffReorder([], [])).toBeNull()
-    expect(diffReorder(['a'], ['a'])).toBeNull()
+  it('is a no-op on a single-item layout', () => {
+    expect(targetIndex([{ x: 0, width: 100 }], 0, 500)).toBe(0)
   })
 })
 

@@ -31,6 +31,8 @@ export interface Slide {
 
 export interface ProjectState {
   slides: Slide[]
+  /** The video's name, shown as "Untitled" in the top bar when empty. */
+  name: string
   defaultDuration: number
   ratio: Ratio
   fit: Fit
@@ -44,6 +46,8 @@ export interface ProjectState {
   /** Whether the "Each image" duration slider is actively being dragged. */
   scrubbingDefault: boolean
 
+  /** Rename the video. Trimmed; an empty string means "Untitled". */
+  setName: (name: string) => void
   /** Append images, in the order given. */
   add: (files: readonly File[]) => void
   /** Remove one slide and revoke its object URL. */
@@ -74,6 +78,7 @@ export interface ProjectState {
 
 export const useProject = create<ProjectState>((set, get) => ({
   slides: [],
+  name: '',
   defaultDuration: DEFAULT_DURATION,
   ratio: '4:3',
   fit: 'fill',
@@ -82,6 +87,8 @@ export const useProject = create<ProjectState>((set, get) => ({
   selectedId: null,
   notice: null,
   scrubbingDefault: false,
+
+  setName: (name) => set({ name: name.trim().slice(0, MAX_NAME_LENGTH) }),
 
   add: (files) => {
     const newSlides = files.map(
@@ -183,6 +190,7 @@ export const useProject = create<ProjectState>((set, get) => ({
 }))
 
 const NOTICE_DURATION_MS = 4000
+const MAX_NAME_LENGTH = 60
 
 function clamp(seconds: number): number {
   return roundToFrames(Math.min(seconds, MAX_DURATION))

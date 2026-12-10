@@ -83,6 +83,13 @@ export function Slider({
       onMouseEnter={() => setActive(true)}
       onMouseLeave={() => setActive(false)}
     >
+      {/*
+       * The label paints first (bottom), the fill next, the thumb last: the
+       * fill's opaque surface clips the label wherever it covers it, so the
+       * thumb — which always rides inside the filled region — never lands
+       * on top of a letter.
+       */}
+      <span className="slider__label">{label}</span>
       <div className="slider__fill" style={{ width: `${fill}px` }} aria-hidden="true" />
       <m.div
         className="slider__thumb"
@@ -91,7 +98,6 @@ export function Slider({
         animate={{ scale: active ? 1.3 : 1 }}
         transition={springs.gentle}
       />
-      <span className="slider__label">{label}</span>
       <AnimatePresence mode="wait">
         {editing ? (
           <m.input

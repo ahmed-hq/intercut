@@ -54,6 +54,11 @@ hardcode a hex. Token names mirror the Figma variables.
 - **Type**: Inter at 12px/18px and 14px/20px, weights 400/500/600, tracking −0.2px.
 - **Radii**: 100px pills · 16px timeline · 14px rail · 13px clip · 12px player and
   slider · 10px rail tile · 9px clip image · 8px tooltip · 6px chip · 5px kbd.
+- **Hit areas**: every interactive element gets at least a 32×32px hit target, bigger
+  where the control reads small (e.g. the clip remove button, a duration chip). Add a
+  transparent `::before` with a negative `inset` on the control (which needs
+  `position: relative` or `absolute`) rather than enlarging its visual box — the
+  Figma size stays exact, only the clickable area grows.
 
 ## Layout (no side panel)
 

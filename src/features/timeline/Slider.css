@@ -41,6 +41,18 @@
   translate: 0 -50%;
   color: var(--text-secondary);
   white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.slider__value:hover {
+  color: var(--text-primary);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.slider__value::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
 }
 
 .slider__value-input {

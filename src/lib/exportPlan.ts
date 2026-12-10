@@ -30,8 +30,33 @@ export function planExportFrames(
   return frames
 }
 
-/** `intercut-20261209-143002.mp4` — the downloaded file's name. */
-export function exportFileName(date: Date = new Date()): string {
+/**
+ * Turns a user-entered video name into a string safe to use as a file name
+ * on both macOS and Windows: strips characters illegal on either platform
+ * (`\ / : * ? " < > |` and control characters), collapses runs of
+ * whitespace, and trims leading/trailing whitespace and the dots/spaces
+ * Windows forbids at the end of a name. Spaces inside the name are kept —
+ * only illegal characters are removed, so "My Trip" stays readable.
+ */
+export function sanitizeFileName(name: string): string {
+  return name
+    // eslint-disable-next-line no-control-regex -- deliberately stripping control characters
+    .replace(/[\u0000-\u001f]/g, '')
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[ .]+$/, '')
+}
+
+/**
+ * The downloaded file's name: the slugified video name plus `.mp4`, or
+ * `intercut-20261209-143002.mp4` when the video is unnamed (or its name
+ * sanitizes to nothing, e.g. it was only illegal characters).
+ */
+export function exportFileName(name?: string, date: Date = new Date()): string {
+  const slug = name === undefined ? '' : sanitizeFileName(name)
+  if (slug) return `${slug}.mp4`
+
   const pad = (n: number) => String(n).padStart(2, '0')
   const stamp =
     `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-` +

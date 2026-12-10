@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_DURATION, totalDuration } from './duration.ts'
+import { DEFAULT_DURATION, MAX_DURATION, MIN_DURATION, totalDuration } from './duration.ts'
 import {
   CLIP_GAP,
   MIN_CLIP_WIDTH,
   PX_PER_SECOND,
   layoutClips,
+  nearestCut,
+  resizeDuration,
   rulerMarks,
   timeToX,
   toLiveX,
   trackWidth,
+  trimHandlePositions,
   trimPositions,
   xToTime,
 } from './track.ts'
@@ -109,6 +112,53 @@ describe('trimPositions', () => {
   it('has no handle after the last clip', () => {
     expect(trimPositions(layoutClips([clip()], DEFAULT_DURATION))).toEqual([])
     expect(CLIP_GAP).toBe(8)
+  })
+})
+
+describe('trimHandlePositions', () => {
+  it('adds one more handle, on the last clip s trailing edge', () => {
+    const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+    expect(trimHandlePositions(boxes)).toEqual([...trimPositions(boxes), trackWidth(boxes)])
+  })
+
+  it('gives even a single clip a handle, on its own right edge', () => {
+    const boxes = layoutClips([clip()], DEFAULT_DURATION)
+    expect(trimHandlePositions(boxes)).toEqual([trackWidth(boxes)])
+  })
+})
+
+describe('resizeDuration', () => {
+  it('follows the pointer 1:1 at 200px per second', () => {
+    expect(resizeDuration(0.6, 200)).toBeCloseTo(1.6, 10)
+    expect(resizeDuration(0.6, -100)).toBeCloseTo(0.1, 10)
+  })
+
+  it('frame-snaps the result', () => {
+    // 0.6s + 122px (0.61s) = 1.21s, which snaps to 1.2s (36 frames).
+    expect(resizeDuration(0.6, 122)).toBeCloseTo(1.2, 10)
+  })
+
+  it('clamps to the same range the duration chip allows', () => {
+    expect(resizeDuration(0.6, -10_000)).toBe(MIN_DURATION)
+    expect(resizeDuration(0.6, 10_000)).toBe(MAX_DURATION)
+  })
+})
+
+describe('nearestCut', () => {
+  const boxes = layoutClips(figmaClips, DEFAULT_DURATION)
+  const total = totalDuration(figmaClips, DEFAULT_DURATION)
+
+  it('snaps to the closest clip start', () => {
+    expect(nearestCut(boxes, total, 0.55)).toBeCloseTo(0.6, 10)
+    expect(nearestCut(boxes, total, 0.65)).toBeCloseTo(0.6, 10)
+  })
+
+  it('snaps to the end of the track past the last clip', () => {
+    expect(nearestCut(boxes, total, total - 0.01)).toBeCloseTo(total, 10)
+  })
+
+  it('snaps to zero at the very start', () => {
+    expect(nearestCut(boxes, total, 0.01)).toBe(0)
   })
 })
 

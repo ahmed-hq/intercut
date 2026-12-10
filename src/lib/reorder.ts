@@ -9,43 +9,38 @@ export function reorder<T>(items: readonly T[], from: number, to: number): T[] {
   return next
 }
 
+/** The geometry `targetIndex` needs to know about each item: where it sits. */
+export interface ReorderBox {
+  readonly x: number
+  readonly width: number
+}
+
 /**
- * Recover the single `{ from, to }` move that turns `previous` into `next`,
- * as produced by Motion's `Reorder.Group.onReorder` (which hands back the
- * whole reordered array rather than an index pair). Comparison is by
- * reference, since `Reorder.Group`'s values are the same objects reordered,
- * not copies.
+ * While dragging the item currently at `from`, figure out which slot it
+ * should occupy given the pointer's current position (`pointerX`, in the
+ * same coordinate space as `boxes`).
  *
- * Returns `null` if the lengths differ, there's no change, or the diff
- * can't be explained by moving a single element (e.g. a full reversal).
+ * Clips are different widths, so "has the pointer crossed into the next
+ * slot" can't be a fixed step — it's "how many of the *other* items now
+ * have their midpoint to the left of the pointer." That count is exactly
+ * the index the dragged item belongs at once it's removed from its old slot
+ * and reinserted: every other item that should land before it is counted
+ * once, in order.
  */
-export function diffReorder<T>(previous: readonly T[], next: readonly T[]): { from: number; to: number } | null {
-  if (previous.length !== next.length) return null
-
-  let l = 0
-  while (l < previous.length && previous[l] === next[l]) l++
-  if (l === previous.length) return null // no change
-
-  let r = previous.length - 1
-  while (r >= 0 && previous[r] === next[r]) r--
-
-  // For an adjacent swap both branches can hold at once (the two elements
-  // simply trade places) and either move produces the same result; check
-  // the "from r to l" branch first so that case resolves to moving the
-  // later element backward, matching the convention used elsewhere here.
-  let move: { from: number; to: number }
-  if (previous[r] === next[l]) {
-    move = { from: r, to: l }
-  } else if (next[r] === previous[l]) {
-    move = { from: l, to: r }
-  } else {
-    return null
+export function targetIndex(
+  boxes: readonly ReorderBox[],
+  from: number,
+  pointerX: number,
+): number {
+  if (boxes.length === 0) return 0
+  let index = 0
+  for (let i = 0; i < boxes.length; i++) {
+    if (i === from) continue
+    const box = boxes[i]!
+    const mid = box.x + box.width / 2
+    if (pointerX > mid) index++
   }
-
-  const result = reorder(previous, move.from, move.to)
-  if (result.length !== next.length || result.some((item, i) => item !== next[i])) return null
-
-  return move
+  return Math.min(Math.max(0, index), boxes.length - 1)
 }
 
 /**
