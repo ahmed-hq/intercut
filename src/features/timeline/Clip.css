@@ -17,22 +17,45 @@
   border-radius: var(--radius-clip-image);
   background: var(--surface-media);
   overflow: clip;
-  cursor: pointer;
+  /* Also the drag handle for reordering, so it reads as grabbable, not just
+     clickable. The pointer-based drag (Clip.tsx) owns every gesture here —
+     this stops the browser's own touch scroll/zoom from competing with it. */
+  cursor: grab;
+  touch-action: none;
+}
+
+.clip[data-dragging] .clip__image {
+  cursor: grabbing;
 }
 
 .clip__image[aria-pressed='true'] {
   background: var(--surface-raised);
 }
 
-/* A clip being dragged lifts to the raised tone, same as selected. */
+/* A clip being dragged lifts to the raised tone, same as selected, and
+   renders above its neighbors while it overlaps them mid-drag. */
+.clip[data-dragging] {
+  z-index: 1;
+}
+
 .clip[data-dragging] .clip__image {
   background: var(--surface-raised);
 }
 
-.clip__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/*
+ * The filmstrip: the thumbnail tiled at its own natural aspect ratio,
+ * scaled to the clip's height, never stretched. `auto 100%` fixes the
+ * height to the container and lets the width follow the image's intrinsic
+ * ratio; repeat-x tiles that across however wide the clip is. A clip
+ * narrower than one tile shows just the (centered) middle of it, which
+ * reads as a cover crop — exactly what a short, single-tile clip should do.
+ */
+.clip__filmstrip {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-position: center;
+  background-size: auto 100%;
 }
 
 .clip__index {
@@ -56,12 +79,28 @@
   font-size: var(--text-size-sm);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-sm);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.clip__duration::before {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
+}
+
+.clip__duration:hover {
+  background: var(--color-neutral-100);
 }
 
 /* A clip with its own duration inverts the chip. */
 .clip__duration[data-custom] {
   background: var(--color-neutral-900);
   color: var(--color-black);
+}
+
+.clip__duration[data-custom]:hover {
+  background: var(--color-neutral-600);
 }
 
 .clip__duration-input {
@@ -91,10 +130,21 @@
   background: rgb(0 0 0 / 0.55);
   color: var(--icon-idle);
   opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.clip__remove::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 
 .clip__remove:hover {
+  background: rgb(0 0 0 / 0.75);
   color: var(--icon-active);
 }
 

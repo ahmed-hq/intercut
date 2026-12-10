@@ -45,7 +45,9 @@
   gap: 8px;
   align-items: center;
   height: var(--control-height);
-  padding: 0 4px 0 12px;
+  /* The right inset matches the gap around the nested Reset chip so it
+     reads concentric with the outer pill's rounded end, not flush. */
+  padding: 0 6px 0 12px;
   border-radius: var(--radius-pill);
   background: var(--surface-well);
 }
@@ -66,6 +68,7 @@
 }
 
 .tl-custom__reset {
+  position: relative;
   padding: 6px 10px;
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
@@ -73,6 +76,18 @@
   font-size: var(--text-size-sm);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-sm);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.tl-custom__reset:hover {
+  background: var(--color-neutral-300);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.tl-custom__reset::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
 }
 
 .tl-header__notice {

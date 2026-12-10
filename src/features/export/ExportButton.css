@@ -5,13 +5,22 @@
   justify-content: center;
   gap: 8px;
   height: 100%;
-  padding: 0 8px 0 16px;
+  /* Icon-side (left) slightly tighter than the chip-side (right), so the
+     ⌘E chip sits concentric in the pill's rounded end cap instead of
+     jammed into the curve. */
+  padding: 0 14px 0 12px;
   border-radius: var(--radius-pill);
   background: var(--surface-inverse);
   color: var(--text-inverse);
   font-weight: var(--font-weight-medium);
   overflow: hidden;
-  transition: opacity var(--duration-base) var(--ease-out);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out);
+}
+
+.export:hover:not(:disabled) {
+  filter: brightness(0.94);
 }
 
 .export:disabled {
