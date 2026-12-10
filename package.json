@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:artifact": "tsc && vite build --mode artifact",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
