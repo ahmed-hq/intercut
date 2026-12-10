@@ -6,6 +6,7 @@ import { useProject } from '../../app/store.ts'
 import { exportFileName } from '../../lib/exportPlan.ts'
 import { durations, ease, pressTap, springs } from '../../styles/motion.ts'
 import { ExportUnsupportedError } from './errors.ts'
+import { SaveDeclinedError, saveFile } from './saveFile.ts'
 
 /**
  * Figma: Export (10037:1150). The one off-white surface in the UI.
@@ -42,16 +43,13 @@ export function ExportButton() {
     try {
       const { encodeSlideshow } = await import('./encoder.ts')
       const blob = await encodeSlideshow({ slides, defaultDuration, ratio, fit }, setProgress)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = exportFileName()
-      a.click()
-      URL.revokeObjectURL(url)
+      await saveFile(blob, exportFileName())
       setSaved(true)
       setTimeout(() => setSaved(false), 1200)
     } catch (err) {
-      if (err instanceof ExportUnsupportedError) {
+      if (err instanceof SaveDeclinedError) {
+        return
+      } else if (err instanceof ExportUnsupportedError) {
         notify(err.message)
       } else {
         console.error(err)
