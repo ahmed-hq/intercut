@@ -168,6 +168,11 @@ export function Clip({
 
   return (
     <m.div
+      // Position-layout animation makes every *other* clip slide smoothly
+      // into its new slot when a drag elsewhere reorders the row. The
+      // dragged clip opts out: its position is driven directly by
+      // dragOffsetX, following the pointer 1:1, not by a FLIP transition.
+      layout={dragging ? false : 'position'}
       style={{ width, x: dragging ? dragOffsetX : 0 }}
       data-clip-id={slide.id}
       data-dragging={dragging ? '' : undefined}
