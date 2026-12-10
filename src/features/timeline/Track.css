@@ -61,27 +61,83 @@
   background: var(--color-neutral-500);
 }
 
-/* ---- Trim handles ---- */
+/* ---- Ruler scrub strip ---- */
+
+/* Pointer down anywhere in the ruler's top 26px seeks there and keeps
+   scrubbing while held; see Track.tsx's startScrub. */
+.track__ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--clip-top);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.track__ruler[data-dragging] {
+  cursor: grabbing;
+}
+
+/* ---- Trim handles ----
+ * `.track__trim` is the hit zone: the clip's full height, 16px wide,
+ * centered on the gap (or, for the last clip, on the track's right edge).
+ * The thin visual bar is its ::after, so the idle look and the hover/drag
+ * growth are unchanged from before the hit zone grew around it.
+ */
 
 .track__trim {
   position: absolute;
-  top: 64px;
+  top: var(--clip-top);
+  width: 16px;
+  height: var(--clip-height);
+  translate: -50% 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.track__trim[data-dragging] {
+  cursor: grabbing;
+}
+
+.track__trim::after {
+  content: '';
+  position: absolute;
+  top: 38px; /* centers a 20px bar in the 96px hit zone: clip-top + 38 = 64px, as before */
+  left: 50%;
   width: 2px;
   height: 20px;
   translate: -50% 0;
   border-radius: 2px;
   background: var(--color-neutral-500);
-  cursor: ew-resize;
   transition:
+    top var(--duration-fast) var(--ease-out),
+    width var(--duration-fast) var(--ease-out),
     height var(--duration-fast) var(--ease-out),
     background var(--duration-fast) var(--ease-out);
 }
 
-.track__trim:hover {
-  top: 54px;
+.track__trim:hover::after,
+.track__trim[data-dragging]::after {
+  top: 28px; /* centers a 40px bar: clip-top + 28 = 54px, as before */
   width: 3px;
   height: 40px;
   background: var(--color-neutral-900);
+}
+
+.track__trim-chip {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 8px;
+  border-radius: var(--radius-tooltip);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ---- Playhead ---- */
@@ -105,4 +161,50 @@
   translate: -50% 0;
   border-radius: 6px;
   background: var(--color-neutral-900);
+}
+
+/* A 12px-wide grab zone the line's full height, and a ~24x28 zone around the
+   knob — both opt back into pointer events on the otherwise inert playhead. */
+.track__playhead-grab {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 12px;
+  height: 100%;
+  translate: -50% 0;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.track__knob-hit {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 24px;
+  height: 28px;
+  translate: -50% 0;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.track__playhead[data-dragging] .track__playhead-grab,
+.track__playhead[data-dragging] .track__knob-hit {
+  cursor: grabbing;
+}
+
+.track__scrub-chip {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 8px;
+  border-radius: var(--radius-tooltip);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  white-space: nowrap;
+  pointer-events: none;
 }

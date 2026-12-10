@@ -8,7 +8,7 @@
  * away from the cuts they mark.
  */
 
-import { resolveDuration, type HasOverride } from './duration.ts'
+import { resolveDuration, roundToFrames, type HasOverride } from './duration.ts'
 
 export const PX_PER_SECOND = 200
 export const CLIP_GAP = 8
@@ -107,6 +107,43 @@ export function rulerMarks(boxes: readonly ClipBox[], total: number): RulerMark[
 /** The 8px gaps between clips, where the trim handles sit. */
 export function trimPositions(boxes: readonly ClipBox[]): number[] {
   return boxes.slice(0, -1).map((box) => box.x + box.width + CLIP_GAP / 2)
+}
+
+/**
+ * One resize handle per clip: a gap's center resizes the clip before it, and
+ * the last clip gets one more handle on its own trailing edge (the track's
+ * right edge) so it can be resized too, even though it has no gap after it.
+ */
+export function trimHandlePositions(boxes: readonly ClipBox[]): number[] {
+  return [...trimPositions(boxes), trackWidth(boxes)]
+}
+
+/**
+ * The outgoing clip's new duration when its trim handle is dragged by
+ * `deltaPx` track pixels from where the drag started. 1:1 with the pointer
+ * (200px/s, the same scale the track is laid out at), frame-snapped and
+ * clamped to the same [1 frame, MAX_DURATION] range the duration chip
+ * allows — roundToFrames already does both.
+ */
+export function resizeDuration(startDuration: number, deltaPx: number): number {
+  return roundToFrames(startDuration + deltaPx / PX_PER_SECOND)
+}
+
+/**
+ * The cut (a clip's start time, or the end of the track) closest to `time`.
+ * Used for shift-snapping a scrub to the nearest edit point.
+ */
+export function nearestCut(boxes: readonly ClipBox[], total: number, time: number): number {
+  let best = total
+  let bestDistance = Math.abs(total - time)
+  for (const box of boxes) {
+    const distance = Math.abs(box.start - time)
+    if (distance < bestDistance) {
+      best = box.start
+      bestDistance = distance
+    }
+  }
+  return best
 }
 
 /** Where a clip is actually drawn right now, which may be mid-animation. */

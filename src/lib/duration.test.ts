@@ -12,6 +12,7 @@ import {
   parseOverrideInput,
   resolveDuration,
   roundToFrames,
+  snapToFrame,
   startTimes,
   totalDuration,
   totalFrames,
@@ -47,6 +48,27 @@ describe('roundToFrames', () => {
   it('falls back to one frame for non-finite input', () => {
     expect(roundToFrames(Number.NaN)).toBe(MIN_DURATION)
     expect(roundToFrames(Number.POSITIVE_INFINITY)).toBe(MIN_DURATION)
+  })
+})
+
+describe('snapToFrame', () => {
+  it('snaps to the nearest whole frame at 30 fps', () => {
+    expect(snapToFrame(0.61)).toBeCloseTo(0.6, 10)
+    expect(snapToFrame(0.62)).toBeCloseTo(19 / EXPORT_FPS, 10)
+  })
+
+  it('never clamps to MAX_DURATION, unlike roundToFrames', () => {
+    expect(snapToFrame(42)).toBeCloseTo(42, 10)
+    expect(roundToFrames(42)).toBe(MAX_DURATION)
+  })
+
+  it('never goes negative', () => {
+    expect(snapToFrame(-5)).toBe(0)
+  })
+
+  it('falls back to zero for non-finite input', () => {
+    expect(snapToFrame(Number.NaN)).toBe(0)
+    expect(snapToFrame(Number.POSITIVE_INFINITY)).toBe(0)
   })
 })
 
