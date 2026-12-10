@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_DURATION } from './duration.ts'
-import { exportFileName, planExportFrames } from './exportPlan.ts'
+import { exportFileName, planExportFrames, sanitizeFileName } from './exportPlan.ts'
 
 const clip = (override?: number) => (override === undefined ? {} : { override })
 
@@ -28,8 +28,59 @@ describe('planExportFrames', () => {
   })
 })
 
+describe('sanitizeFileName', () => {
+  it('keeps ordinary names, spaces included, untouched', () => {
+    expect(sanitizeFileName('My Summer Trip')).toBe('My Summer Trip')
+  })
+
+  it('strips characters illegal on macOS and Windows', () => {
+    expect(sanitizeFileName('Who: "Wins"? <Final> / Cut\\Best*Take|v1')).toBe(
+      'Who Wins Final Cut Best Take v1',
+    )
+  })
+
+  it('strips control characters', () => {
+    expect(sanitizeFileName('Trip\u0007Log')).toBe('TripLog')
+  })
+
+  it('collapses runs of whitespace', () => {
+    expect(sanitizeFileName('too   many    spaces')).toBe('too many spaces')
+  })
+
+  it('trims leading and trailing whitespace', () => {
+    expect(sanitizeFileName('  Padded Name  ')).toBe('Padded Name')
+  })
+
+  it('trims trailing dots and spaces, which Windows forbids', () => {
+    expect(sanitizeFileName('Draft...')).toBe('Draft')
+    expect(sanitizeFileName('Draft. ')).toBe('Draft')
+  })
+
+  it('reduces to empty when only illegal characters were given', () => {
+    expect(sanitizeFileName('???')).toBe('')
+  })
+})
+
 describe('exportFileName', () => {
-  it('formats as intercut-<timestamp>.mp4', () => {
-    expect(exportFileName(new Date(2026, 11, 9, 14, 30, 2))).toBe('intercut-20261209-143002.mp4')
+  it('formats as intercut-<timestamp>.mp4 when unnamed', () => {
+    expect(exportFileName(undefined, new Date(2026, 11, 9, 14, 30, 2))).toBe(
+      'intercut-20261209-143002.mp4',
+    )
+  })
+
+  it('formats as intercut-<timestamp>.mp4 when the name is empty or whitespace', () => {
+    expect(exportFileName('   ', new Date(2026, 11, 9, 14, 30, 2))).toBe(
+      'intercut-20261209-143002.mp4',
+    )
+  })
+
+  it('falls back to the timestamp when the name sanitizes to nothing', () => {
+    expect(exportFileName('???', new Date(2026, 11, 9, 14, 30, 2))).toBe(
+      'intercut-20261209-143002.mp4',
+    )
+  })
+
+  it('uses the sanitized name when given one', () => {
+    expect(exportFileName('My Summer Trip')).toBe('My Summer Trip.mp4')
   })
 })
