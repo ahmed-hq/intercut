@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useProject } from './store.ts'
 import { DEFAULT_DURATION } from '../lib/duration.ts'
+import { createHistory } from '../lib/history.ts'
 import { __resetDecodeLimitForTests } from '../lib/decodeLimit.ts'
 
 /** A stand-in for a dropped image. No DOM needed. */
@@ -21,15 +22,17 @@ describe('project store', () => {
       createObjectURL: (file: File) => `blob:${file.name}`,
       revokeObjectURL,
     })
+    const snapshot = { slides: [], name: '', defaultDuration: DEFAULT_DURATION, ratio: '9:16' as const, fit: 'fill' as const }
     useProject.setState({
-      slides: [],
-      defaultDuration: DEFAULT_DURATION,
-      ratio: '9:16',
-      fit: 'fill',
+      ...snapshot,
       time: 0,
       playing: false,
       selectedId: null,
       scrubbingDefault: false,
+      notice: null,
+      history: createHistory(snapshot),
+      canUndo: false,
+      canRedo: false,
     })
   })
 
@@ -84,12 +87,36 @@ describe('project store', () => {
     expect(new Set(slides.map((s) => s.id)).size).toBe(2)
   })
 
-  it('removes a slide and revokes its url', () => {
+  it('removes a slide but keeps its url alive while undo can still bring it back', () => {
     useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
     const [first] = useProject.getState().slides
     useProject.getState().remove(first!.id)
     expect(useProject.getState().slides.map((s) => s.file.name)).toEqual(['b.jpg'])
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:a.jpg')
+
+    useProject.getState().undo()
+    expect(useProject.getState().slides.map((s) => s.file.name)).toEqual(['a.jpg', 'b.jpg'])
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:a.jpg')
+  })
+
+  it('revokes a removed slide\'s url once it falls out of the undo history entirely', () => {
+    useProject.getState().add([fakeFile('a.jpg'), fakeFile('b.jpg')])
+    const [first] = useProject.getState().slides
+    useProject.getState().remove(first!.id)
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:a.jpg')
+
+    // restore() hydrates a freshly loaded project and resets history to just
+    // that snapshot — anything only reachable in the old history (like the
+    // slide just removed) is gone for good, so its url can finally be freed.
+    useProject.getState().restore({
+      slides: [],
+      name: '',
+      defaultDuration: DEFAULT_DURATION,
+      ratio: '4:3',
+      fit: 'fill',
+    })
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:a.jpg')
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:b.jpg')
   })
 
   it('reorders slides', () => {
@@ -182,13 +209,20 @@ describe('project store', () => {
     expect(useProject.getState().slides[0]!.thumb).toBeUndefined()
   })
 
-  it('revokes a thumbnail url on remove, if one was set', () => {
+  it('keeps a removed slide\'s thumbnail url alive too, then revokes it once unreachable', () => {
     useProject.getState().add([fakeFile('a.jpg')])
     const [slide] = useProject.getState().slides
-    useProject.setState({
-      slides: useProject.getState().slides.map((s) => (s.id === slide!.id ? { ...s, thumb: 'blob:thumb-1' } : s)),
-    })
+    useProject.getState().setThumb(slide!.id, 'blob:thumb-1')
     useProject.getState().remove(slide!.id)
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:thumb-1')
+
+    useProject.getState().restore({
+      slides: [],
+      name: '',
+      defaultDuration: DEFAULT_DURATION,
+      ratio: '4:3',
+      fit: 'fill',
+    })
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:thumb-1')
   })
 

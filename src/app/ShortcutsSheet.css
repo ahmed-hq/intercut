@@ -1,0 +1,88 @@
+.shortcuts-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.72);
+}
+
+.shortcuts-sheet {
+  width: 320px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radius-timeline);
+  background: var(--surface-panel);
+}
+
+.shortcuts-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.shortcuts-sheet__title {
+  font-size: var(--text-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.shortcuts-sheet__close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-chip);
+  color: var(--text-muted);
+  font-size: var(--text-size-sm);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.shortcuts-sheet__close::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.shortcuts-sheet__close:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.shortcuts-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shortcuts-sheet__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shortcuts-sheet__label {
+  font-size: var(--text-size-sm);
+  color: var(--text-secondary);
+}
+
+.shortcuts-sheet__keys {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.shortcuts-sheet__kbd {
+  padding: 2px 6px;
+  border-radius: var(--radius-kbd);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-size-sm);
+  font-weight: var(--font-weight-medium);
+}
