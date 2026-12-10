@@ -29,11 +29,13 @@ export function useLiveOverlay(
   ids: readonly string[],
   boxes: readonly ClipBox[],
   total: number,
+  pxPerSecond: number,
 ) {
   const playheadRef = useRef<HTMLSpanElement>(null)
   const idsRef = useRef(ids)
   const boxesRef = useRef(boxes)
   const totalRef = useRef(total)
+  const pxPerSecondRef = useRef(pxPerSecond)
   const liveRef = useRef<ReadonlyArray<LiveBox | undefined>>([])
 
   const placePlayhead = useCallback(() => {
@@ -41,7 +43,7 @@ export function useLiveOverlay(
     if (!playhead) return
     const rest = boxesRef.current
     const time = Math.min(useProject.getState().time, totalRef.current)
-    playhead.style.left = `${toLiveX(rest, liveRef.current, timeToX(rest, time))}px`
+    playhead.style.left = `${toLiveX(rest, liveRef.current, timeToX(rest, time, pxPerSecondRef.current))}px`
   }, [])
 
   const place = useCallback(() => {
@@ -71,6 +73,7 @@ export function useLiveOverlay(
     idsRef.current = ids
     boxesRef.current = boxes
     totalRef.current = total
+    pxPerSecondRef.current = pxPerSecond
     place()
   })
 

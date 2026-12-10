@@ -1,0 +1,72 @@
+.tl-zoom {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: var(--control-height);
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-well);
+}
+
+.tl-zoom__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.tl-zoom__button:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.tl-zoom__button:disabled {
+  color: var(--color-neutral-400);
+}
+
+/* Visual size stays put; the hit target grows to the 32px minimum. */
+.tl-zoom__button::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+.tl-zoom__value {
+  min-width: 38px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.tl-zoom__fit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.tl-zoom__fit:hover {
+  color: var(--text-primary);
+}
+
+.tl-zoom__fit[data-active] {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.tl-zoom__fit::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}

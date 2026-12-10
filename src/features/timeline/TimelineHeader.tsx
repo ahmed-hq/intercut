@@ -2,12 +2,31 @@ import { AnimatePresence, m } from 'motion/react'
 import './TimelineHeader.css'
 import { AddButton } from '../import/AddButton.tsx'
 import { DurationSlider } from './DurationSlider.tsx'
+import { ZoomControl } from './ZoomControl.tsx'
 import { useProject } from '../../app/store.ts'
 import { formatDuration, totalDuration } from '../../lib/duration.ts'
 import { durations, ease, pressTap, springs } from '../../styles/motion.ts'
 
+export interface TimelineHeaderProps {
+  pxPerSecond: number
+  zoomMin: number
+  zoomMax: number
+  isZoomFit: boolean
+  onZoomIn: () => void
+  onZoomOut: () => void
+  onZoomFit: () => void
+}
+
 /** Figma: Header (10037:1205). Title and counts left, timing controls right. */
-export function TimelineHeader() {
+export function TimelineHeader({
+  pxPerSecond,
+  zoomMin,
+  zoomMax,
+  isZoomFit,
+  onZoomIn,
+  onZoomOut,
+  onZoomFit,
+}: TimelineHeaderProps) {
   const slides = useProject((state) => state.slides)
   const defaultDuration = useProject((state) => state.defaultDuration)
   const clearOverrides = useProject((state) => state.clearOverrides)
@@ -55,6 +74,15 @@ export function TimelineHeader() {
           ) : null}
         </AnimatePresence>
         {notice ? <span className="tl-header__notice">{notice}</span> : null}
+        <ZoomControl
+          pxPerSecond={pxPerSecond}
+          min={zoomMin}
+          max={zoomMax}
+          isFit={isZoomFit}
+          onZoomIn={onZoomIn}
+          onZoomOut={onZoomOut}
+          onZoomFit={onZoomFit}
+        />
         <DurationSlider />
         <AddButton />
       </div>
