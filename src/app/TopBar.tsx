@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, m } from 'motion/react'
 import './TopBar.css'
-import { BrandGlyph } from './icons.tsx'
+import { BrandGlyph, MoreHorizontal } from './icons.tsx'
 import { useProject } from './store.ts'
 import { ExportButton } from '../features/export/ExportButton.tsx'
+import { durations, ease, pressTap, springs } from '../styles/motion.ts'
 
 /**
  * Figma: Top Bar (10037:1140). Mark + "Slideshow / Untitled", Export right.
@@ -14,10 +16,30 @@ import { ExportButton } from '../features/export/ExportButton.tsx'
 export function TopBar() {
   const name = useProject((state) => state.name)
   const setName = useProject((state) => state.setName)
+  const newProject = useProject((state) => state.newProject)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(name)
+  const [menuOpen, setMenuOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const cancelledRef = useRef(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function onPointerDown(event: PointerEvent) {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenuOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     document.title = name ? `${name} · Intercut` : 'Intercut'
@@ -103,7 +125,46 @@ export function TopBar() {
           </button>
         )}
       </div>
-      <ExportButton />
+      <div className="topbar__actions">
+        <div className="topbar__menu" ref={menuRef}>
+          <m.button
+            type="button"
+            className="topbar__menu-trigger"
+            aria-label="More actions"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            whileTap={pressTap}
+            transition={springs.press}
+          >
+            <MoreHorizontal size={18} />
+          </m.button>
+          <AnimatePresence>
+            {menuOpen ? (
+              <m.div
+                className="topbar__menu-panel"
+                role="menu"
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: durations.fast, ease }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="topbar__menu-item"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    newProject()
+                  }}
+                >
+                  New
+                </button>
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
+        <ExportButton />
+      </div>
     </header>
   )
 }

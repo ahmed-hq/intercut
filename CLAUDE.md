@@ -7,6 +7,8 @@ Everything runs in the browser: no server, no uploads, no accounts.
 **"Your photos never leave your device" is the core promise** — never add an
 upload, a network call carrying user media, analytics on file contents, or a
 backend. The font is self-hosted for the same reason; don't swap it for a CDN.
+The project is kept across reloads in IndexedDB, on-device only — see
+**Persistence** below; that storage never leaves the device either.
 
 ## Settled decisions (do not revisit)
 
@@ -126,26 +128,55 @@ UI. Co-locate a component's CSS next to it (`Thing.tsx` + `Thing.css`).
 `useProject` in `src/app/store.ts`:
 
 ```ts
-slides: { id, file, url, override? }[]
+slides: { id, file, url, thumb?, override? }[]
+name: string                   // video name, "Untitled" in the top bar when empty
 defaultDuration: number        // 0.6
 ratio: '9:16' | '4:5' | '1:1' | '4:3' | '16:9'   // default '4:3'
 fit: 'fill' | 'fit'
 time: number                   // playhead, seconds
 playing: boolean
 selectedId: string | null
+history: History<ProjectSnapshot>  // undo/redo stack; see Undo/redo below
+canUndo: boolean
+canRedo: boolean
 ```
 
-Actions: `add(files)`, `remove(id)`, `reorder(from, to)`, `setOverride(id, seconds?)`,
-`clearOverrides()`, `setDefault(seconds)`, `setRatio(r)`, `setFit(f)`, `select(id)`,
-`seek(seconds)`, `step(±1)`, `togglePlay()`.
+Actions: `setName(name)`, `add(files)`, `remove(id)`, `reorder(from, to)`,
+`setOverride(id, seconds?)`, `clearOverrides()`, `setDefault(seconds)`, `setRatio(r)`,
+`setFit(f)`, `select(id)`, `seek(seconds)`, `step(±1)`, `togglePlay()`, `advance(delta)`,
+`notify(message)`, `setScrubbingDefault(bool)`, `setThumb(id, thumb)`, `undo()`, `redo()`,
+`newProject()`, `restore(snapshot)`.
 
 `url` is an object URL for the File; `remove` revokes it. In dev the store is exposed
 as `window.__store` for console and screenshot driving.
 
+## Undo/redo
+
+`slides`, `name`, `defaultDuration`, `ratio` and `fit` — the same fields that get
+persisted (see **Persistence**) — are tracked by a ~50-step undo/redo stack in
+`src/lib/history.ts` (`createHistory`, `record`, `undo`, `redo`, pure and
+framework-free). `time`, `playing` and `selectedId` are not tracked: scrubbing or
+selecting a clip isn't an edit worth an undo step. A continuous gesture (a trim drag,
+the "Each image" slider) coalesces into one step via `record`'s `coalesce` flag, gated
+in the store by `scrubbingDefault`. ⌘Z undoes, ⇧⌘Z/⌘Y redoes; `?` opens a shortcuts
+sheet listing every shortcut. All of this lives in `src/app/useShortcuts.ts`.
+
+## Persistence
+
+The project (slide files as Blobs, order, overrides, name, default duration, ratio,
+fit) is saved to IndexedDB on-device, debounced, via `src/features/persistence/db.ts`
+(the only module that touches `indexedDB` directly) and `src/lib/persistence.ts` (the
+pure mapping to/from the stored shape). `src/features/persistence/usePersistProject.ts`
+wires it to the store: it restores the saved project on mount (regenerating object URLs
+and thumbnails, since neither survives a reload) and saves again a short debounce after
+every tracked change. A save failure (e.g. a full quota) shows the existing notice and
+leaves the project working in memory — nothing is retried silently. "New" (top bar
+overflow menu) clears the project; like every other edit, it's a normal undo step.
+
 ## Not built yet
 
-Trim-handle dragging. Its UI is in place (the handles render in the track's gaps)
-but isn't wired to resize a clip yet.
+Nothing from this wave. (Trim-handle dragging, previously listed here, shipped in
+INT-11.)
 
 ## Commands
 

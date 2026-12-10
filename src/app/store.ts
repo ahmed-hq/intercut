@@ -7,6 +7,15 @@ import {
   startTimes,
   totalDuration,
 } from '../lib/duration.ts'
+import {
+  canRedo as historyCanRedo,
+  canUndo as historyCanUndo,
+  createHistory,
+  record as recordHistory,
+  redo as redoHistory,
+  undo as undoHistory,
+  type History,
+} from '../lib/history.ts'
 import { createId } from '../lib/id.ts'
 import { reorder } from '../lib/reorder.ts'
 import { generateThumbnail } from '../lib/thumbnail.ts'
@@ -29,6 +38,20 @@ export interface Slide {
   readonly override?: number | undefined
 }
 
+/**
+ * The subset of the project that undo/redo tracks, and the same subset
+ * that gets persisted to IndexedDB (see `src/lib/persistence.ts`). `time`,
+ * `playing` and `selectedId` are deliberately not part of it — scrubbing or
+ * selecting a clip isn't an edit worth an undo step or a disk write.
+ */
+export interface ProjectSnapshot {
+  slides: Slide[]
+  name: string
+  defaultDuration: number
+  ratio: Ratio
+  fit: Fit
+}
+
 export interface ProjectState {
   slides: Slide[]
   /** The video's name, shown as "Untitled" in the top bar when empty. */
@@ -45,12 +68,16 @@ export interface ProjectState {
   notice: string | null
   /** Whether the "Each image" duration slider is actively being dragged. */
   scrubbingDefault: boolean
+  /** The undo/redo stack over `ProjectSnapshot`. */
+  history: History<ProjectSnapshot>
+  canUndo: boolean
+  canRedo: boolean
 
   /** Rename the video. Trimmed; an empty string means "Untitled". */
   setName: (name: string) => void
   /** Append images, in the order given. */
   add: (files: readonly File[]) => void
-  /** Remove one slide and revoke its object URL. */
+  /** Remove one slide and revoke its object URL once undo can no longer bring it back. */
   remove: (id: string) => void
   /** Move a slide from one position to another. */
   reorder: (from: number, to: number) => void
@@ -74,120 +101,278 @@ export interface ProjectState {
   notify: (message: string) => void
   /** Mark whether the default-duration slider is currently being dragged. */
   setScrubbingDefault: (value: boolean) => void
+  /** Fill in one slide's thumbnail. Amends the current undo step rather than opening a new one. */
+  setThumb: (id: string, thumb: string | undefined) => void
+  /** Undo the last tracked change, if there is one. */
+  undo: () => void
+  /** Redo the last undone change, if there is one. */
+  redo: () => void
+  /** Clear the project back to blank. A normal, undoable edit. */
+  newProject: () => void
+  /**
+   * Replace the project wholesale — used once, on load, to hydrate from
+   * IndexedDB. Unlike every other mutator this resets the undo history
+   * rather than recording a step: there's nothing before a freshly loaded
+   * project to undo back to.
+   */
+  restore: (snapshot: ProjectSnapshot) => void
 }
 
-export const useProject = create<ProjectState>((set, get) => ({
+const initialSnapshot: ProjectSnapshot = {
   slides: [],
   name: '',
   defaultDuration: DEFAULT_DURATION,
   ratio: '4:3',
   fit: 'fill',
-  time: 0,
-  playing: false,
-  selectedId: null,
-  notice: null,
-  scrubbingDefault: false,
+}
 
-  setName: (name) => set({ name: name.trim().slice(0, MAX_NAME_LENGTH) }),
+// Closure state (not part of ProjectState: it's an implementation detail of
+// how a continuous gesture collapses into one undo step). `scrubbingDefault`
+// already brackets both gestures that call setOverride/setDefault
+// continuously — a trim-handle drag and the "Each image" slider drag — so
+// it doubles as the gesture signal here: every call to setScrubbingDefault
+// (starting or ending a gesture) rearms this, and the first history-affecting
+// call after that opens a real step; every call after it, while still
+// scrubbing, folds into that same step.
+let gestureStepOpened = false
 
-  add: (files) => {
-    const newSlides = files.map(
-      (file): Slide => ({ id: createId(), file, url: URL.createObjectURL(file) }),
-    )
-    set((state) => ({ slides: [...state.slides, ...newSlides] }))
-    for (const slide of newSlides) {
+export const useProject = create<ProjectState>((set, get) => {
+  /**
+   * Apply a change to the fields the undo history (and persistence) track,
+   * keeping `history` exactly in sync with `slides`/`name`/`defaultDuration`/
+   * `ratio`/`fit`. `updater` may also return other, untracked fields (`time`,
+   * `playing`, `selectedId`) which pass straight through.
+   *
+   * Revoking a removed slide's object URLs is handled here too, but only
+   * when the step isn't coalescing: a coalesced call (a drag in progress, or
+   * a thumbnail arriving) never drops a slide id from the project, only
+   * changes a property on one, so the (non-trivial) reachability scan would
+   * be pure overhead on what can be a per-pointermove hot path.
+   */
+  function withHistory(
+    updater: (state: ProjectState) => Partial<ProjectState>,
+    coalesce: boolean,
+  ) {
+    set((state) => {
+      const partial = updater(state)
+      const snapshot: ProjectSnapshot = {
+        slides: partial.slides ?? state.slides,
+        name: partial.name ?? state.name,
+        defaultDuration: partial.defaultDuration ?? state.defaultDuration,
+        ratio: partial.ratio ?? state.ratio,
+        fit: partial.fit ?? state.fit,
+      }
+      const history = recordHistory(state.history, snapshot, coalesce)
+      if (!coalesce) revokeUnreachable(state.history, history)
+      return {
+        ...partial,
+        ...snapshot,
+        history,
+        canUndo: historyCanUndo(history),
+        canRedo: historyCanRedo(history),
+      }
+    })
+  }
+
+  /** Whether the next setOverride/setDefault call should fold into the open step. */
+  function nextCoalesce(): boolean {
+    if (!get().scrubbingDefault) return false
+    if (gestureStepOpened) return true
+    gestureStepOpened = true
+    return false
+  }
+
+  /** Kick off thumbnail generation for any currently-live slide missing one. */
+  function ensureThumbnails(ids: readonly string[]) {
+    for (const id of ids) {
+      const slide = get().slides.find((s) => s.id === id)
+      if (!slide || slide.thumb !== undefined) continue
       void generateThumbnail(slide.file).then((thumb) => {
         if (thumb === undefined) return
-        const stillPresent = get().slides.some((s) => s.id === slide.id)
-        if (!stillPresent) {
+        const current = get().slides.find((s) => s.id === id)
+        if (!current || current.thumb !== undefined) {
           URL.revokeObjectURL(thumb)
           return
         }
-        set((state) => ({
-          slides: state.slides.map((s) => (s.id === slide.id ? { ...s, thumb } : s)),
-        }))
+        get().setThumb(id, thumb)
       })
     }
-  },
+  }
 
-  remove: (id) =>
-    set((state) => {
-      const slide = state.slides.find((s) => s.id === id)
-      if (slide) {
-        URL.revokeObjectURL(slide.url)
-        if (slide.thumb) URL.revokeObjectURL(slide.thumb)
-      }
-      const slides = state.slides.filter((s) => s.id !== id)
-      return {
-        slides,
-        selectedId: state.selectedId === id ? null : state.selectedId,
-        time: clampTime(state.time, slides, state.defaultDuration),
-        playing: slides.length === 0 ? false : state.playing,
-      }
-    }),
+  return {
+    slides: [],
+    name: '',
+    defaultDuration: DEFAULT_DURATION,
+    ratio: '4:3',
+    fit: 'fill',
+    time: 0,
+    playing: false,
+    selectedId: null,
+    notice: null,
+    scrubbingDefault: false,
+    history: createHistory(initialSnapshot),
+    canUndo: false,
+    canRedo: false,
 
-  reorder: (from, to) => set((state) => ({ slides: reorder(state.slides, from, to) })),
+    setName: (name) =>
+      withHistory(() => ({ name: name.trim().slice(0, MAX_NAME_LENGTH) }), false),
 
-  setOverride: (id, seconds) =>
-    set((state) => {
-      const slides = state.slides.map((slide) =>
-        slide.id === id
-          ? { ...slide, override: seconds === undefined ? undefined : clamp(seconds) }
-          : slide,
+    add: (files) => {
+      const newSlides = files.map(
+        (file): Slide => ({ id: createId(), file, url: URL.createObjectURL(file) }),
       )
-      return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
-    }),
+      withHistory((state) => ({ slides: [...state.slides, ...newSlides] }), false)
+      ensureThumbnails(newSlides.map((s) => s.id))
+    },
 
-  clearOverrides: () =>
-    set((state) => {
-      const slides = state.slides.map(({ override: _override, ...slide }) => slide)
-      return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
-    }),
+    remove: (id) =>
+      withHistory((state) => {
+        const slides = state.slides.filter((s) => s.id !== id)
+        return {
+          slides,
+          selectedId: state.selectedId === id ? null : state.selectedId,
+          time: clampTime(state.time, slides, state.defaultDuration),
+          playing: slides.length === 0 ? false : state.playing,
+        }
+      }, false),
 
-  setDefault: (seconds) =>
-    set((state) => {
-      const defaultDuration = clamp(seconds)
-      return { defaultDuration, time: clampTime(state.time, state.slides, defaultDuration) }
-    }),
+    reorder: (from, to) =>
+      withHistory((state) => ({ slides: reorder(state.slides, from, to) }), false),
 
-  setRatio: (ratio) => set({ ratio }),
+    setOverride: (id, seconds) => {
+      const coalesce = nextCoalesce()
+      withHistory((state) => {
+        const slides = state.slides.map((slide) =>
+          slide.id === id
+            ? { ...slide, override: seconds === undefined ? undefined : clamp(seconds) }
+            : slide,
+        )
+        return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
+      }, coalesce)
+    },
 
-  setFit: (fit) => set({ fit }),
+    clearOverrides: () =>
+      withHistory((state) => {
+        const slides = state.slides.map(({ override: _override, ...slide }) => slide)
+        return { slides, time: clampTime(state.time, slides, state.defaultDuration) }
+      }, false),
 
-  select: (selectedId) => set({ selectedId }),
+    setDefault: (seconds) => {
+      const coalesce = nextCoalesce()
+      withHistory((state) => {
+        const defaultDuration = clamp(seconds)
+        return { defaultDuration, time: clampTime(state.time, state.slides, defaultDuration) }
+      }, coalesce)
+    },
 
-  seek: (seconds) =>
+    setRatio: (ratio) => withHistory(() => ({ ratio }), false),
+
+    setFit: (fit) => withHistory(() => ({ fit }), false),
+
+    select: (selectedId) => set({ selectedId }),
+
+    seek: (seconds) =>
+      set((state) => ({
+        time: Math.min(Math.max(0, seconds), totalDuration(state.slides, state.defaultDuration)),
+      })),
+
+    step: (direction) => {
+      const { slides, defaultDuration, time } = get()
+      if (slides.length === 0) return
+      const starts = startTimes(slides, defaultDuration)
+      const current = clipIndexAt(slides, defaultDuration, time)
+      const next = Math.min(Math.max(0, current + direction), slides.length - 1)
+      set({ time: starts[next] ?? 0 })
+    },
+
+    togglePlay: () => set((state) => ({ playing: !state.playing })),
+
+    advance: (deltaSeconds) => {
+      const { slides, defaultDuration } = get()
+      const total = totalDuration(slides, defaultDuration)
+      if (slides.length === 0 || total <= 0) return
+      set((state) => ({ time: (((state.time + deltaSeconds) % total) + total) % total }))
+    },
+
+    notify: (message) => {
+      set({ notice: message })
+      setTimeout(() => {
+        if (get().notice === message) set({ notice: null })
+      }, NOTICE_DURATION_MS)
+    },
+
+    setScrubbingDefault: (scrubbingDefault) => {
+      gestureStepOpened = false
+      set({ scrubbingDefault })
+    },
+
+    setThumb: (id, thumb) =>
+      withHistory(
+        (state) => ({ slides: state.slides.map((s) => (s.id === id ? { ...s, thumb } : s)) }),
+        true,
+      ),
+
+    undo: () => {
+      const state = get()
+      if (!historyCanUndo(state.history)) return
+      const history = undoHistory(state.history)
+      applyHistory(state.history, history)
+    },
+
+    redo: () => {
+      const state = get()
+      if (!historyCanRedo(state.history)) return
+      const history = redoHistory(state.history)
+      applyHistory(state.history, history)
+    },
+
+    newProject: () =>
+      withHistory(
+        () => ({
+          slides: [],
+          name: '',
+          defaultDuration: DEFAULT_DURATION,
+          ratio: '4:3',
+          fit: 'fill',
+          selectedId: null,
+          time: 0,
+          playing: false,
+        }),
+        false,
+      ),
+
+    restore: (snapshot) => {
+      const state = get()
+      const history = createHistory(snapshot)
+      revokeUnreachable(state.history, history)
+      set({
+        ...snapshot,
+        history,
+        canUndo: false,
+        canRedo: false,
+        time: 0,
+        playing: false,
+        selectedId: null,
+      })
+      ensureThumbnails(snapshot.slides.map((s) => s.id))
+    },
+  }
+
+  /** Jump `history` to a new position (undo/redo), syncing the live fields and clamping time/selection to the slides that come back. */
+  function applyHistory(previous: History<ProjectSnapshot>, history: History<ProjectSnapshot>) {
+    revokeUnreachable(previous, history)
+    const { slides } = history.present
     set((state) => ({
-      time: Math.min(Math.max(0, seconds), totalDuration(state.slides, state.defaultDuration)),
-    })),
-
-  step: (direction) => {
-    const { slides, defaultDuration, time } = get()
-    if (slides.length === 0) return
-    const starts = startTimes(slides, defaultDuration)
-    const current = clipIndexAt(slides, defaultDuration, time)
-    const next = Math.min(Math.max(0, current + direction), slides.length - 1)
-    set({ time: starts[next] ?? 0 })
-  },
-
-  togglePlay: () => set((state) => ({ playing: !state.playing })),
-
-  advance: (deltaSeconds) => {
-    const { slides, defaultDuration } = get()
-    const total = totalDuration(slides, defaultDuration)
-    if (slides.length === 0 || total <= 0) return
-    set((state) => ({ time: (((state.time + deltaSeconds) % total) + total) % total }))
-  },
-
-  notify: (message) => {
-    set({ notice: message })
-    setTimeout(() => {
-      if (get().notice === message) set({ notice: null })
-    }, NOTICE_DURATION_MS)
-  },
-
-  setScrubbingDefault: (scrubbingDefault) => set({ scrubbingDefault }),
-}))
+      ...history.present,
+      history,
+      canUndo: historyCanUndo(history),
+      canRedo: historyCanRedo(history),
+      time: clampTime(state.time, slides, history.present.defaultDuration),
+      selectedId: slides.some((s) => s.id === state.selectedId) ? state.selectedId : null,
+    }))
+    ensureThumbnails(slides.map((s) => s.id))
+  }
+})
 
 const NOTICE_DURATION_MS = 4000
 const MAX_NAME_LENGTH = 60
@@ -200,4 +385,28 @@ function clamp(seconds: number): number {
 function clampTime(time: number, slides: readonly Slide[], defaultDuration: number): number {
   if (slides.length === 0) return 0
   return Math.min(Math.max(0, time), totalDuration(slides, defaultDuration))
+}
+
+/**
+ * Revoke the object URLs of any slide that dropped out of `next` entirely —
+ * not present in its past, present, or future anymore. A slide whose id is
+ * still reachable anywhere in the stack must keep a live URL: undo/redo can
+ * still bring it back on screen.
+ */
+function revokeUnreachable(previous: History<ProjectSnapshot>, next: History<ProjectSnapshot>): void {
+  const before = reachableSlides(previous)
+  const after = reachableSlides(next)
+  for (const [id, slide] of before) {
+    if (after.has(id)) continue
+    URL.revokeObjectURL(slide.url)
+    if (slide.thumb) URL.revokeObjectURL(slide.thumb)
+  }
+}
+
+function reachableSlides(history: History<ProjectSnapshot>): Map<string, Slide> {
+  const map = new Map<string, Slide>()
+  for (const snapshot of [...history.past, history.present, ...history.future]) {
+    for (const slide of snapshot.slides) map.set(slide.id, slide)
+  }
+  return map
 }
