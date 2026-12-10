@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { AnimatePresence, LazyMotion } from 'motion/react'
+import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react'
 import './Track.css'
 import { Clip } from './Clip.tsx'
 import { Playhead } from './Playhead.tsx'
@@ -33,7 +33,52 @@ import {
   xToTime,
 } from '../../lib/track.ts'
 import { useLiveOverlay } from './useLiveOverlay.ts'
-import { loadDomMax } from '../../styles/motion.ts'
+import { durations, loadDomMax, springs, staggerDelay } from '../../styles/motion.ts'
+
+/** How many empty placeholder slots the ghost track shows before any photos arrive. */
+const GHOST_SLOT_COUNT = 5
+
+/**
+ * The empty track: a soft preview of where clips will land. Laid out with
+ * the same geometry as the real track (layoutClips, at the live default
+ * duration), so the first import's clips settle into exactly these slots —
+ * nothing shifts sideways, the ghost just fades out as the real clips fade
+ * in on top of it (see Track's AnimatePresence, below).
+ */
+function GhostTrack() {
+  const defaultDuration = useProject((state) => state.defaultDuration)
+  const reducedMotion = useReducedMotion()
+  const boxes = layoutClips(
+    Array.from({ length: GHOST_SLOT_COUNT }, () => ({})),
+    defaultDuration,
+  )
+
+  return (
+    <m.div
+      className="track__ghost"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0 : durations.fast }}
+    >
+      <div className="track__ghost-row" style={{ width: `${trackWidth(boxes)}px` }}>
+        {boxes.map((box, index) => (
+          <m.div
+            key={index}
+            className="track__ghost-slot"
+            style={{ width: box.width }}
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reducedMotion ? { duration: 0 } : { ...springs.gentle, delay: staggerDelay(index) }
+            }
+          />
+        ))}
+      </div>
+      <p className="track__ghost-label">Your photos line up here</p>
+    </m.div>
+  )
+}
 
 /** How close to the track's edge, in client pixels, auto-scroll kicks in while scrubbing. */
 const AUTO_SCROLL_EDGE = 32
@@ -72,6 +117,7 @@ export function Track() {
   const setOverride = useProject((state) => state.setOverride)
   const setScrubbingDefault = useProject((state) => state.setScrubbingDefault)
   const reorderSlides = useProject((state) => state.reorder)
+  const reducedMotion = useReducedMotion()
   const trackRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
 
@@ -330,8 +376,6 @@ export function Track() {
     stopClipAutoScroll()
   }
 
-  if (slides.length === 0) return <div className="track" />
-
   const marks = rulerMarks(boxes, total)
   const trimXs = trimHandlePositions(boxes)
 
@@ -347,118 +391,140 @@ export function Track() {
 
   return (
     <div ref={trackRef} className="track">
-      <div ref={innerRef} className="track__inner" style={{ width: `${trackWidth(boxes)}px` }}>
-        {marks.map((mark) =>
-          mark.label ? (
-            <span
-              key={mark.time}
-              className="track__label tabular"
-              data-first={mark.time === 0 ? '' : undefined}
-              data-x={mark.x}
-            >
-              {mark.label}
-            </span>
-          ) : (
-            <span key={mark.time} className="track__tick" data-x={mark.x} />
-          ),
-        )}
-
-        {/* Pointer down anywhere in the top 26px seeks there and keeps scrubbing while held. */}
-        <div
-          className="track__ruler"
-          data-dragging={scrubbing ? '' : undefined}
-          onPointerDown={startScrub}
-          onPointerMove={onScrubMove}
-          onPointerUp={endScrub}
-          onPointerCancel={endScrub}
-        />
-
-        {/*
-         * The clips sit in flow (see .track__row); each one drags itself via
-         * plain pointer events (Clip.tsx) and reports back here, which owns
-         * the actual reordering (handleClipDrag*, above). They still render
-         * as `m` components for the width spring and entrance/exit, so this
-         * narrower LazyMotion scope loads domMax lazily (loadDomMax).
-         *
-         * Clicking the row itself (not a clip) deselects.
-         */}
-        <LazyMotion features={loadDomMax} strict>
-          <div
-            className="track__row"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) select(null)
-            }}
+      {/*
+       * Empty and filled are mutually exclusive, but both are keyed children
+       * of one AnimatePresence (default mode, so exit and enter overlap):
+       * the ghost slots fade out right as the real track — and each
+       * newly-arrived Clip's own entrance — fades in on top of them, reading
+       * as the ghosts morphing into the first clips rather than a hard swap.
+       */}
+      <AnimatePresence initial={false}>
+        {slides.length === 0 ? (
+          <GhostTrack key="ghost" />
+        ) : (
+          <m.div
+            key="real"
+            ref={innerRef}
+            className="track__inner"
+            style={{ width: `${trackWidth(boxes)}px` }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : durations.fast }}
           >
-            {/* An exited clip's gap closes on unmount; re-place the overlay then. */}
-            <AnimatePresence onExitComplete={schedulePlace}>
-              {displaySlides.map((slide, index) => (
-                <Clip
+            {marks.map((mark) =>
+              mark.label ? (
+                <span
+                  key={mark.time}
+                  className="track__label tabular"
+                  data-first={mark.time === 0 ? '' : undefined}
+                  data-x={mark.x}
+                >
+                  {mark.label}
+                </span>
+              ) : (
+                <span key={mark.time} className="track__tick" data-x={mark.x} />
+              ),
+            )}
+
+            {/* Pointer down anywhere in the top 26px seeks there and keeps scrubbing while held. */}
+            <div
+              className="track__ruler"
+              data-dragging={scrubbing ? '' : undefined}
+              onPointerDown={startScrub}
+              onPointerMove={onScrubMove}
+              onPointerUp={endScrub}
+              onPointerCancel={endScrub}
+            />
+
+            {/*
+             * The clips sit in flow (see .track__row); each one drags itself via
+             * plain pointer events (Clip.tsx) and reports back here, which owns
+             * the actual reordering (handleClipDrag*, above). They still render
+             * as `m` components for the width spring and entrance/exit, so this
+             * narrower LazyMotion scope loads domMax lazily (loadDomMax).
+             *
+             * Clicking the row itself (not a clip) deselects.
+             */}
+            <LazyMotion features={loadDomMax} strict>
+              <div
+                className="track__row"
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) select(null)
+                }}
+              >
+                {/* An exited clip's gap closes on unmount; re-place the overlay then. */}
+                <AnimatePresence onExitComplete={schedulePlace}>
+                  {displaySlides.map((slide, index) => (
+                    <Clip
+                      key={slide.id}
+                      slide={slide}
+                      index={index}
+                      enterIndex={newcomers.get(slide.id) ?? 0}
+                      box={dragBoxes[index]!}
+                      selected={slide.id === selectedId}
+                      dragging={clipDrag?.id === slide.id}
+                      dragOffsetX={clipDrag?.id === slide.id ? clipDragOffsetX : 0}
+                      onSelect={() => {
+                        select(slide.id === selectedId ? null : slide.id)
+                        seek(dragBoxes[index]!.start)
+                      }}
+                      onRemove={() => remove(slide.id)}
+                      onSetOverride={(seconds) => setOverride(slide.id, seconds)}
+                      onWidthChange={schedulePlace}
+                      onDragStart={(clientX) => handleClipDragStart(slide.id, clientX)}
+                      onDragMove={(clientX) => handleClipDragMove(slide.id, clientX)}
+                      onDragEnd={() => handleClipDragEnd(slide.id)}
+                      onDragCancel={() => handleClipDragCancel(slide.id)}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            </LazyMotion>
+
+            {trimXs.map((x, index) => {
+              const box = boxes[index]!
+              const slide = slides[index]!
+              const dragging = trimDrag?.index === index
+              const duration = dragging ? trimDrag.duration : box.duration
+              return (
+                <span
                   key={slide.id}
-                  slide={slide}
-                  index={index}
-                  enterIndex={newcomers.get(slide.id) ?? 0}
-                  box={dragBoxes[index]!}
-                  selected={slide.id === selectedId}
-                  dragging={clipDrag?.id === slide.id}
-                  dragOffsetX={clipDrag?.id === slide.id ? clipDragOffsetX : 0}
-                  onSelect={() => {
-                    select(slide.id === selectedId ? null : slide.id)
-                    seek(dragBoxes[index]!.start)
-                  }}
-                  onRemove={() => remove(slide.id)}
-                  onSetOverride={(seconds) => setOverride(slide.id, seconds)}
-                  onWidthChange={schedulePlace}
-                  onDragStart={(clientX) => handleClipDragStart(slide.id, clientX)}
-                  onDragMove={(clientX) => handleClipDragMove(slide.id, clientX)}
-                  onDragEnd={() => handleClipDragEnd(slide.id)}
-                  onDragCancel={() => handleClipDragCancel(slide.id)}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
-        </LazyMotion>
+                  className="track__trim"
+                  data-x={x}
+                  data-dragging={dragging ? '' : undefined}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={`Slide ${index + 1} duration`}
+                  aria-valuemin={MIN_DURATION}
+                  aria-valuemax={MAX_DURATION}
+                  aria-valuenow={duration}
+                  aria-valuetext={formatDuration(duration)}
+                  onPointerDown={handleTrimDown(index, slide.id, box.duration)}
+                  onPointerMove={handleTrimMove}
+                  onPointerUp={handleTrimUp}
+                  onPointerCancel={handleTrimUp}
+                  onDoubleClick={handleTrimDoubleClick(slide.id)}
+                  onKeyDown={handleTrimKeyDown(slide.id, box.duration)}
+                >
+                  {dragging ? (
+                    <span className="track__trim-chip tabular">{formatDuration(duration)}</span>
+                  ) : null}
+                </span>
+              )
+            })}
 
-        {trimXs.map((x, index) => {
-          const box = boxes[index]!
-          const slide = slides[index]!
-          const dragging = trimDrag?.index === index
-          const duration = dragging ? trimDrag.duration : box.duration
-          return (
-            <span
-              key={slide.id}
-              className="track__trim"
-              data-x={x}
-              data-dragging={dragging ? '' : undefined}
-              role="slider"
-              tabIndex={0}
-              aria-label={`Slide ${index + 1} duration`}
-              aria-valuemin={MIN_DURATION}
-              aria-valuemax={MAX_DURATION}
-              aria-valuenow={duration}
-              aria-valuetext={formatDuration(duration)}
-              onPointerDown={handleTrimDown(index, slide.id, box.duration)}
-              onPointerMove={handleTrimMove}
-              onPointerUp={handleTrimUp}
-              onPointerCancel={handleTrimUp}
-              onDoubleClick={handleTrimDoubleClick(slide.id)}
-              onKeyDown={handleTrimKeyDown(slide.id, box.duration)}
-            >
-              {dragging ? (
-                <span className="track__trim-chip tabular">{formatDuration(duration)}</span>
-              ) : null}
-            </span>
-          )
-        })}
-
-        <Playhead
-          ref={playheadRef}
-          scrubbing={scrubbing}
-          label={formatTimecode(scrubTime)}
-          onPointerDown={startScrub}
-          onPointerMove={onScrubMove}
-          onPointerUp={endScrub}
-        />
-      </div>
+            <Playhead
+              ref={playheadRef}
+              scrubbing={scrubbing}
+              label={formatTimecode(scrubTime)}
+              onPointerDown={startScrub}
+              onPointerMove={onScrubMove}
+              onPointerUp={endScrub}
+            />
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

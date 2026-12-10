@@ -15,6 +15,44 @@
   min-width: 100%;
 }
 
+/* ---- Empty state: ghost slots ---- */
+
+.track__ghost {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.track__ghost-row {
+  position: absolute;
+  top: var(--clip-top);
+  left: 0;
+  display: flex;
+  gap: var(--clip-gap);
+  height: var(--clip-height);
+}
+
+.track__ghost-slot {
+  flex: none;
+  height: 100%;
+  border-radius: var(--radius-clip-image);
+  background: var(--surface-well);
+}
+
+.track__ghost-label {
+  position: absolute;
+  top: var(--clip-top);
+  left: 0;
+  right: 0;
+  height: var(--clip-height);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  pointer-events: none;
+}
+
 /*
  * ---- Clips ----
  * Clips sit in flow: width + the 8px gap, cumulatively — the same math as
