@@ -1,11 +1,15 @@
 import { m } from 'motion/react'
 import './Player.css'
 import { useProject } from '../../app/store.ts'
+import { BACKDROP_OVERSCALE, backdropFilter } from '../../lib/backdrop.ts'
 import { clipIndexAt } from '../../lib/duration.ts'
 import { aspect } from '../../lib/ratio.ts'
 import { ACCEPTED_TYPES, useImport } from '../import/useImport.ts'
 import { Plus } from '../../app/icons.tsx'
 import { pressTap, springs } from '../../styles/motion.ts'
+
+/** Mirrors `--stage-height` in tokens.css — the player's fixed CSS height. */
+const STAGE_HEIGHT_PX = 600
 
 /**
  * Figma: Player (10037:1161). The frame at the chosen ratio, showing
@@ -24,6 +28,7 @@ export function Player() {
 
   const index = clipIndexAt(slides, defaultDuration, time)
   const current = index >= 0 ? slides[index] : undefined
+  const shortEdge = Math.min(STAGE_HEIGHT_PX, STAGE_HEIGHT_PX * aspect(ratio))
 
   return (
     <m.div
@@ -63,6 +68,20 @@ export function Player() {
            * stretching with it. The photo takes its new size at once and is
            * revealed by the morphing frame's clip.
            */}
+          {fit === 'fit' && (
+            <m.img
+              className="player__backdrop"
+              src={current.url}
+              alt=""
+              aria-hidden="true"
+              layout="position"
+              transition={springs.smooth}
+              style={{
+                filter: backdropFilter(shortEdge),
+                transform: `scale(${BACKDROP_OVERSCALE})`,
+              }}
+            />
+          )}
           <m.img
             className="player__image"
             src={current.url}
@@ -71,9 +90,6 @@ export function Player() {
             transition={springs.smooth}
             style={{ objectFit: fit === 'fill' ? 'cover' : 'contain' }}
           />
-          <m.span className="player__counter tabular" layout="position" transition={springs.smooth}>
-            {index + 1} / {slides.length}
-          </m.span>
         </>
       ) : null}
     </m.div>
