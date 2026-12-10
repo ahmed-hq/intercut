@@ -15,6 +15,7 @@ import { ExportUnsupportedError } from './errors.ts'
  */
 export function ExportButton() {
   const slides = useProject((state) => state.slides)
+  const name = useProject((state) => state.name)
   const defaultDuration = useProject((state) => state.defaultDuration)
   const ratio = useProject((state) => state.ratio)
   const fit = useProject((state) => state.fit)
@@ -45,7 +46,7 @@ export function ExportButton() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = exportFileName()
+      a.download = exportFileName(name)
       a.click()
       URL.revokeObjectURL(url)
       setSaved(true)
