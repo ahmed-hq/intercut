@@ -1,12 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'motion/react'
 import './App.css'
+import { ShortcutsSheet } from './ShortcutsSheet.tsx'
 import { TopBar } from './TopBar.tsx'
 import { useProject } from './store.ts'
+import { useShortcuts } from './useShortcuts.ts'
 import { Canvas } from '../features/preview/Canvas.tsx'
 import { Timeline } from '../features/timeline/Timeline.tsx'
 import { DropOverlay } from '../features/import/DropOverlay.tsx'
 import { useGlobalDrop } from '../features/import/useGlobalDrop.ts'
+import { usePersistProject } from '../features/persistence/usePersistProject.ts'
 
 /**
  * The shell. Figma: "Desktop – v14 (Neat icons)" (10037:1139).
@@ -16,6 +19,10 @@ import { useGlobalDrop } from '../features/import/useGlobalDrop.ts'
  */
 export function App() {
   const dragging = useGlobalDrop()
+  const [helpOpen, setHelpOpen] = useState(false)
+
+  usePersistProject()
+  useShortcuts(helpOpen, setHelpOpen)
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -44,6 +51,9 @@ export function App() {
             <Timeline />
           </main>
           <AnimatePresence>{dragging ? <DropOverlay /> : null}</AnimatePresence>
+          <AnimatePresence>
+            {helpOpen ? <ShortcutsSheet onClose={() => setHelpOpen(false)} /> : null}
+          </AnimatePresence>
         </div>
       </LazyMotion>
     </MotionConfig>

@@ -14,7 +14,7 @@
 
 import type { NeatIconProps } from '@neaticons/react'
 
-export { Close, Download, Next, Plus, Previous } from '@neaticons/react'
+export { Close, Download, Expand, Minus, MoreHorizontal, Next, Plus, Previous } from '@neaticons/react'
 export { Play as PlaySolid, Pause as PauseSolid } from '@neaticons/react/rounded-solid'
 
 import type { Ratio } from '../lib/ratio.ts'

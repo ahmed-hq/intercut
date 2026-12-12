@@ -14,7 +14,17 @@
   background: var(--color-black);
 }
 
+/* Fills the single grid cell, same as .player__empty — only one of the two
+   is normally visible, but both render briefly during the empty→filled
+   crossfade (AnimatePresence, no "wait" mode), stacked on top of each other. */
+.player__content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
 .player__image {
+  position: relative;
   width: 100%;
   height: 100%;
   /* Grid items default to min-height/min-width: auto, and a replaced element's
@@ -46,16 +56,59 @@
   width: 100%;
 }
 
+/*
+ * The whole frame is the click/drop target: a full-size, borderless button
+ * clipped to the player's rounded corners by its overflow. Its own
+ * background is what "steps up a tone" on hover/drag-over, revealing
+ * .player's neutral-300 underneath the rest of the time.
+ */
 .player__empty-button {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  background: transparent;
+  transition: background var(--duration-base) var(--ease-out);
+}
+
+.player__empty-button:hover,
+.player__empty-button[data-drag-active] {
+  background: var(--color-neutral-400);
+}
+
+.player__empty-circle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--icon-idle);
+}
+
+.player__empty-title {
+  color: var(--text-primary);
+  font-size: var(--text-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-md);
+}
+
+.player__empty-hint {
   color: var(--text-muted);
   font-size: var(--text-size-sm);
   line-height: var(--line-height-sm);
-  transition: color var(--duration-fast) var(--ease-out);
 }
 
-.player__empty-button:hover {
-  color: var(--text-secondary);
+/* The core promise, stated quietly: muted a step further, via opacity rather
+   than a new color token. */
+.player__empty-note {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-size-sm);
+  line-height: var(--line-height-sm);
+  opacity: 0.6;
 }
